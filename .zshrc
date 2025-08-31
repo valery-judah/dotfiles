@@ -167,8 +167,11 @@ alias cdd='cd ~/Downloads'
 
 alias cdm='cd ~/ml'
 
-# Or a shorter version
+# back
 alias b='cd -'
+
+# Git aliases
+alias gc='ga .&&gcam'
 
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
