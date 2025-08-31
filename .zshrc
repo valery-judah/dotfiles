@@ -151,4 +151,24 @@ plugins=(
     fzf-tab
 )
 
+export CDPATH=".:~/projects:~/ml"
+# ---------------------
+# My Custom CD Aliases
+# ---------------------
+
+# Change directory to Notes (Obsidian Vault)
+alias cdn='cd "/Users/val/Library/Mobile Documents/iCloud~md~obsidian/Documents/notes"'
+
+# Change directory to Projects
+alias cdp='cd ~/projects'
+
+# You could even add one for downloads
+alias cdd='cd ~/Downloads'
+
+alias cdm='cd ~/ml'
+
+# Or a shorter version
+alias b='cd -'
+
+
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
