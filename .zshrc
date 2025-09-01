@@ -72,6 +72,27 @@ ZSH_THEME="robbyrussell"
 # Add wisely, as too many plugins slow down shell startup.
 # plugins=(git)
 
+plugins=(
+    git
+    docker
+    zsh-autosuggestions
+    zsh-completions 
+    zsh-history-substring-search 
+    zsh-syntax-highlighting
+    fzf-tab
+)
+
+# Homebrew zsh completions (must be before compinit)
+fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
+
+# Use array form for cd search path
+typeset -U cdpath
+cdpath=(. "$HOME/projects" "$HOME/ml")
+export CDPATH=${(j/:/)cdpath}
+
+# Optional: cd when typing a dir name without 'cd'
+setopt AUTO_CD
+
 source $ZSH/oh-my-zsh.sh
 
 # User configuration
@@ -139,19 +160,7 @@ bindkey "^R" history-incremental-search-backward
 
 # plugins
 # Terminal autocomplete fix
-autoload -Uz compinit && compinit
 
-plugins=(
-    git
-    docker
-    zsh-autosuggestions
-    zsh-completions 
-    zsh-history-substring-search 
-    zsh-syntax-highlighting
-    fzf-tab
-)
-
-export CDPATH=".:~/projects:~/ml"
 # ---------------------
 # My Custom CD Aliases
 # ---------------------
@@ -175,3 +184,6 @@ alias gc='ga .&&gcam'
 
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+
+# Load environment variables from .env file
+[ -f /Users/val/projects/dotfiles/.env ] && source /Users/val/projects/dotfiles/.env
