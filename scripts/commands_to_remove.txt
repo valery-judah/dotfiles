@@ -1,0 +1,14 @@
+.
+..
+cd*
+pushd*
+popd*
+dirs
+ls*
+ll
+la*
+l
+pwd
+clear
+history
+exit

@@ -63,7 +63,7 @@ If empty, see Troubleshooting below.
 
 - Plugins: `git docker zsh-completions fzf-tab zsh-history-substring-search zsh-autosuggestions zsh-syntax-highlighting` (keep syntax-highlighting last).
 - Completions: Homebrew completions added to `fpath`; compfix disabled; cached compdump at `${XDG_CACHE_HOME:-~/.cache}/zsh/.zcompdump-$ZSH_VERSION`; improved matchers and menu selection.
-- History: stored at `${XDG_STATE_HOME:-~/.local/state}/zsh/history` with `HISTSIZE`/`SAVEHIST` = 100000 and options to deduplicate and reduce blanks.
+- History: stored at `${XDG_STATE_HOME:-~/.local/state}/zsh/history` with `HISTSIZE`/`SAVEHIST` = 100000 and options to deduplicate and reduce blanks. `~/.zsh_history` should be a symlink to this file.
 - FZF: `~/.fzf.zsh` is sourced; Ctrl-R uses fzf history search; no `source <(fzf --zsh)` needed.
 - Paths/arrays: `typeset -gU path fpath cdpath`; `cdpath` includes `~/projects` and `~/ml`; `AUTO_CD` plus directory stack options enabled.
 - Local overrides: if present, `~/.zshrc.local` is sourced last for machine-specific settings.
@@ -104,6 +104,49 @@ If empty, see Troubleshooting below.
 
 - `install.sh`: creates backups and symlinks `zshrc` and `zprofile` into `$HOME`.
 - `setup_zprofile_link.sh`: moves an existing `~/.zprofile` into the repo and links it back.
+- `scripts/clean_history.py`: normalize whitespace, remove noise, and dedupe zsh history (keeps most recent occurrence). Uses `scripts/commands_to_remove.txt`.
+
+## Makefile Shortcuts
+
+Common tasks are available via `make` from the repo root:
+
+```bash
+make hist-dry-run   # Preview history cleaning changes
+make hist-clean     # Clean and reload zsh history
+make test           # Run pytest
+make workflow       # Run cleaner then tests
+make install        # Symlink zsh files into $HOME
+make backup-state   # Backup zsh history and .env (use TAG=label)
+```
+
+### History Management
+
+- Canonical path: `${XDG_STATE_HOME:-~/.local/state}/zsh/history`. Link legacy file to it:
+  ```bash
+  ln -sf ${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history ~/.zsh_history
+  ```
+- Clean (dry-run):
+  ```bash
+  python3 scripts/clean_history.py --commands-file scripts/commands_to_remove.txt --dry-run
+  ```
+- Apply cleaning and reload zsh history:
+  ```bash
+  python3 scripts/clean_history.py --commands-file scripts/commands_to_remove.txt
+  ```
+- Ctrl+R: provided by `~/.fzf.zsh`; it searches the canonical history file.
+
+### Backups
+
+- Save zsh history and `.env` to a git-ignored folder:
+  ```bash
+  make backup-state          # creates .backups/<timestamp>/
+  make backup-state TAG=pre-migration
+  ```
+- Files are copied to `.backups/<name>/` with a `manifest.txt` recording source paths.
+
+## Contributing
+
+See `AGENTS.md` for repository guidelines (structure, style, tests, and PR/commit conventions).
 
 ## Notes
 
