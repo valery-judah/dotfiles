@@ -1,3 +1,10 @@
+# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
+# Initialization code that may require console input (password prompts, [y/n]
+# confirmations, etc.) must go above this block; everything else may go below.
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
 
@@ -8,7 +15,7 @@ export ZSH="$HOME/.oh-my-zsh"
 # load a random theme each time Oh My Zsh is loaded, in which case,
 # to know which specific one was loaded, run: echo $RANDOM_THEME
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-ZSH_THEME="robbyrussell"
+ZSH_THEME="powerlevel10k/powerlevel10k"
 
 # Set list of themes to pick from when loading at random
 # Setting this variable when ZSH_THEME=random will cause zsh to load
@@ -75,18 +82,27 @@ ZSH_THEME="robbyrussell"
 plugins=(
     git
     docker
-    zsh-autosuggestions
-    zsh-completions 
-    zsh-history-substring-search 
-    zsh-syntax-highlighting
+    zsh-completions
     fzf-tab
+    zsh-history-substring-search
+    zsh-autosuggestions
+    zsh-syntax-highlighting
 )
 
 # Homebrew zsh completions (must be before compinit)
 fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
 
+# Improve completion performance and behavior (set before compinit)
+ZSH_DISABLE_COMPFIX=true
+ZSH_COMPDUMP=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/.zcompdump-$ZSH_VERSION
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' rehash true
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}' 'r:|[._-]=* r:|=*'
+
 # Use array form for cd search path
-typeset -U cdpath
+typeset -gU path fpath cdpath
 cdpath=(. "$HOME/projects" "$HOME/ml")
 export CDPATH=${(j/:/)cdpath}
 
@@ -148,15 +164,16 @@ unset __conda_setup
 
 . "$HOME/.local/bin/env"
 
-setopt INC_APPEND_HISTORY
-HISTFILE=$HOME/.zhistory
-SAVEHIST=1000
-HISTSIZE=999
-setopt HIST_EXPIRE_DUPS_FIRST
+# History configuration
+HIST_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/zsh
+mkdir -p "$HIST_DIR"
+HISTFILE="$HIST_DIR/history"
+HISTSIZE=100000
+SAVEHIST=100000
+setopt APPEND_HISTORY SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE \
+       HIST_FIND_NO_DUPS HIST_REDUCE_BLANKS HIST_EXPIRE_DUPS_FIRST
 
-source <(fzf --zsh)
-
-bindkey "^R" history-incremental-search-backward
+# fzf integration (use ~/.fzf.zsh; let it bind Ctrl-R)
 
 # plugins
 # Terminal autocomplete fix
@@ -191,3 +208,13 @@ if [ -f /Users/val/projects/dotfiles/.env ]; then
   source /Users/val/projects/dotfiles/.env
   set +a
 fi
+
+# Quality-of-life shell options
+setopt AUTO_PUSHD PUSHD_SILENT PUSHD_IGNORE_DUPS
+setopt INTERACTIVE_COMMENTS NO_BEEP EXTENDED_GLOB
+
+# Powerlevel10k configuration (if present)
+[[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
+
+# Machine-specific overrides
+[ -f ~/.zshrc.local ] && source ~/.zshrc.local
