@@ -186,4 +186,8 @@ alias gc='ga .&&gcam'
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
 # Load environment variables from .env file
-[ -f /Users/val/projects/dotfiles/.env ] && source /Users/val/projects/dotfiles/.env
+if [ -f /Users/val/projects/dotfiles/.env ]; then
+  set -a
+  source /Users/val/projects/dotfiles/.env
+  set +a
+fi
