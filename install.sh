@@ -6,7 +6,7 @@ set -e # Exit immediately if a command exits with a non-zero status.
 # --- Configuration ---
 DOTFILES_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 BACKUP_DIR="$HOME/.dotfiles_backup_$(date +%Y%m%d%H%M%S)"
-declare -a DOTFILES_TO_LINK=("zshrc" "zprofile") # Note: leading dot is handled by the script
+declare -a DOTFILES_TO_LINK=("zshrc" "zprofile" "bashrc") # Note: leading dot is handled by the script
 
 # --- Helper Functions ---
 info() {
@@ -62,4 +62,4 @@ for dotfile in "${DOTFILES_TO_LINK[@]}"; do
 done
 
 # 3. Source the new configuration
-info "Installation complete. Please restart your terminal or run 'source ~/.zshrc' to apply the changes."
+info "Installation complete. Please restart your terminal or run 'source ~/.zshrc' or 'source ~/.bashrc' to apply the changes."

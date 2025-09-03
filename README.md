@@ -30,7 +30,7 @@ exec zsh -l
 
 ## What The Installer Does
 
-- Symlinks: creates `~/.zshrc` and `~/.zprofile` symlinks to the tracked `zshrc` and `zprofile`.
+- Symlinks: creates `~/.zshrc`, `~/.zprofile`, and `~/.bashrc` symlinks to the tracked files.
 - Backup: moves any existing `~/.zshrc` or `~/.zprofile` to `~/.dotfiles_backup_<timestamp>/`.
 - Dependencies: checks for Homebrew and Oh My Zsh (does not auto-install by default).
 
@@ -105,6 +105,11 @@ If empty, see Troubleshooting below.
 - `install.sh`: creates backups and symlinks `zshrc` and `zprofile` into `$HOME`.
 - `setup_zprofile_link.sh`: moves an existing `~/.zprofile` into the repo and links it back.
 - `scripts/clean_history.py`: normalize whitespace, remove noise, and dedupe zsh history (keeps most recent occurrence). Uses `scripts/commands_to_remove.txt`.
+- `scripts/check_vscode_shell_integration.py`: diagnose VS Code terminal shell integration (zsh). Run:
+  ```bash
+  python3 scripts/check_vscode_shell_integration.py
+  python3 scripts/check_vscode_shell_integration.py --json  # machine-readable output
+  ```
 
 ## Makefile Shortcuts
 
@@ -153,3 +158,11 @@ See `AGENTS.md` for repository guidelines (structure, style, tests, and PR/commi
 - Secrets: `.env` is git-ignored. Keep API keys there. Do not commit secrets.
 - Customization: add aliases, plugins, and paths in `zshrc`. `zprofile` runs early for login shells and does not source `~/.zshrc` (avoids double-loading).
 - Uninstall/Revert: remove the symlinks and restore from the latest `~/.dotfiles_backup_*` directory.
+## Bash Configuration Highlights
+
+- PATH: prepends `~/.local/bin`, `~/bin`, and `/usr/local/bin`.
+- Homebrew: evaluates `brew shellenv` for non‑login shells.
+- VS Code: guarded shell integration for bash via `code --locate-shell-integration-path bash` with env var export for detection.
+- Python: `PYENV_ROOT` + PATH; interactive `pyenv init` if available.
+- Conda: sources `conda.sh` if present (no auto‑activation changes).
+- History: stored at `${XDG_STATE_HOME:-~/.local/state}/bash/history`, `histappend`, and prompt‑time `history -a; history -n`.

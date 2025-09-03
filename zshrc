@@ -1,3 +1,32 @@
+# Ensure common user bins are on PATH early (so `code` can be found)
+typeset -a _prepend_path=( "$HOME/.local/bin" "$HOME/bin" "/usr/local/bin" )
+for _d in $_prepend_path; do
+  [[ -d $_d ]] && path=($_d $path)
+done
+unset _prepend_path _d
+
+# VS Code shell integration (robust; avoids errors when `code` is unavailable)
+if [[ "$TERM_PROGRAM" == "vscode" ]]; then
+  # Newer VS Code versions export the integration path via env var
+  if [[ -n "${VSCODE_SHELL_INTEGRATION:-}" && -f "${VSCODE_SHELL_INTEGRATION}" ]]; then
+    . "${VSCODE_SHELL_INTEGRATION}"
+  else
+    # Fallback to locating via `code`/`code-insiders` if available
+    if command -v code-insiders >/dev/null 2>&1; then
+      _vscode_bin=code-insiders
+    elif command -v code >/dev/null 2>&1; then
+      _vscode_bin=code
+    else
+      _vscode_bin=""
+    fi
+    if [[ -n "$_vscode_bin" ]]; then
+      _vs_integration_path="$($_vscode_bin --locate-shell-integration-path zsh 2>/dev/null)"
+      [[ -n "$_vs_integration_path" && -f "$_vs_integration_path" ]] && . "$_vs_integration_path"
+    fi
+    unset _vscode_bin _vs_integration_path
+  fi
+fi
+
 # VS Code: avoid instant prompt race; disable P10k instant prompt in VS Code terminals
 if [[ "$TERM_PROGRAM" == "vscode" ]]; then
   POWERLEVEL9K_DISABLE_INSTANT_PROMPT=true
@@ -179,7 +208,9 @@ fi
 # # Example aliases
 alias zshconfig="vim ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
-alias c="code ."
+if command -v code >/dev/null 2>&1; then
+  alias c="code ."
+fi
 
 # aliases
 
