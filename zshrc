@@ -1,7 +1,13 @@
+# VS Code: avoid instant prompt race; disable P10k instant prompt in VS Code terminals
+if [[ "$TERM_PROGRAM" == "vscode" ]]; then
+  POWERLEVEL9K_DISABLE_INSTANT_PROMPT=true
+fi
+
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
 # Initialization code that may require console input (password prompts, [y/n]
 # confirmations, etc.) must go above this block; everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+if [[ -z "$POWERLEVEL9K_DISABLE_INSTANT_PROMPT" ]] \
+   && [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
@@ -109,7 +115,42 @@ export CDPATH=${(j/:/)cdpath}
 # Optional: cd when typing a dir name without 'cd'
 setopt AUTO_CD
 
-source $ZSH/oh-my-zsh.sh
+# Python environment setup
+export PYENV_ROOT="${PYENV_ROOT:-$HOME/.pyenv}"
+export PATH="$PYENV_ROOT/bin:$PATH"
+
+# Only run environment managers in interactive shells
+if [[ -o interactive ]]; then
+  # Ensure Homebrew is on PATH for non-login shells (e.g., VS Code)
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    eval "$('/opt/homebrew/bin/brew' shellenv)"
+  fi
+
+  # Pyenv initialization (guarded to avoid errors if unavailable)
+  if command -v pyenv >/dev/null 2>&1; then
+    eval "$(pyenv init --path)"
+    eval "$(pyenv init -)"
+  fi
+
+  # >>> conda initialize >>>
+  # !! Contents within this block are managed by 'conda init' !!
+  __conda_setup="$('/Users/val/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
+  if [ $? -eq 0 ]; then
+      eval "$__conda_setup"
+  else
+      if [ -f "/Users/val/miniconda3/etc/profile.d/conda.sh" ]; then
+          . "/Users/val/miniconda3/etc/profile.d/conda.sh"
+      else
+          export PATH="/Users/val/miniconda3/bin:$PATH"
+      fi
+  fi
+  unset __conda_setup
+  # <<< conda initialize <<<
+fi
+
+if [[ -o interactive ]]; then
+  source $ZSH/oh-my-zsh.sh
+fi
 
 # User configuration
 
@@ -146,23 +187,9 @@ mkcd() {
   mkdir -p -- "$1" && cd -- "$1"
 }
 
-# >>> conda initialize >>>
-# !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$('/Users/val/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-if [ $? -eq 0 ]; then
-    eval "$__conda_setup"
-else
-    if [ -f "/Users/val/miniconda3/etc/profile.d/conda.sh" ]; then
-        . "/Users/val/miniconda3/etc/profile.d/conda.sh"
-    else
-        export PATH="/Users/val/miniconda3/bin:$PATH"
-    fi
-fi
-unset __conda_setup
-# <<< conda initialize <<<
 
 
-. "$HOME/.local/bin/env"
+# . "$HOME/.local/bin/env"
 
 # History configuration
 HIST_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/zsh
