@@ -92,3 +92,5 @@ fi
 # 10) Machine-specific overrides
 [ -f "$HOME/.bashrc.local" ] && . "$HOME/.bashrc.local"
 
+
+[[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path bash)"

@@ -248,6 +248,7 @@ alias cdp='cd ~/projects'
 
 # You could even add one for downloads
 alias cdd='cd ~/Downloads'
+alias cds='cd ~/system_design'
 
 alias cdm='cd ~/ml'
 
@@ -276,3 +277,5 @@ setopt INTERACTIVE_COMMENTS NO_BEEP EXTENDED_GLOB
 
 # Machine-specific overrides
 [ -f ~/.zshrc.local ] && source ~/.zshrc.local
+
+[[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path zsh)"
