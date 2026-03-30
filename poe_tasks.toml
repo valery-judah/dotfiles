@@ -1,0 +1,34 @@
+[tasks.fmt]
+help = "Format and auto-fix Python lint issues"
+sequence = [
+  { cmd = "ruff format scripts" },
+  { cmd = "ruff check scripts --fix" },
+]
+
+[tasks.fmt-check]
+help = "Check Python formatting without modifying files"
+cmd = "ruff format scripts --check"
+
+[tasks.lint]
+help = "Run Python lint checks"
+cmd = "ruff check scripts"
+
+[tasks.test]
+help = "Run Python and shell smoke tests"
+cmd = "pytest"
+
+[tasks.verify]
+help = "Run read-only Python verification checks"
+sequence = ["fmt-check", "lint", "test"]
+
+[tasks.hist-dry-run]
+help = "Preview zsh history cleaning changes"
+cmd = "python scripts/clean_history.py --commands-file scripts/commands_to_remove.txt --dry-run"
+
+[tasks.hist-clean]
+help = "Clean zsh history"
+cmd = "python scripts/clean_history.py --commands-file scripts/commands_to_remove.txt"
+
+[tasks.workflow]
+help = "Run the history-cleaner workflow and test suite"
+cmd = "bash scripts/run_workflow.sh"

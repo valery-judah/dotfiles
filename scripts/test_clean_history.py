@@ -1,10 +1,12 @@
 import os
 from unittest.mock import patch
+
 from clean_history import clean_zsh_history
+
 
 def test_cleaning_logic(mock_home_dir, history_file, commands_file):
     """Test the core logic of the zsh history cleaning script."""
-    with patch('os.path.expanduser') as mock_expanduser:
+    with patch("os.path.expanduser") as mock_expanduser:
         # Point the home directory to our mock directory
         mock_expanduser.return_value = mock_home_dir
 
@@ -19,7 +21,7 @@ def test_cleaning_logic(mock_home_dir, history_file, commands_file):
             # Check that the history file was cleaned
             with open(history_file, "r") as f:
                 lines = f.readlines()
-            
+
             assert len(lines) == 2
             assert ": 1629882011:0;docker ps\n" in lines
             assert ": 1629882013:0;git push\n" in lines

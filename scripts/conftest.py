@@ -1,7 +1,9 @@
 import os
-import pytest
-import tempfile
 import shutil
+import tempfile
+
+import pytest
+
 
 @pytest.fixture
 def temp_dir():
@@ -10,10 +12,12 @@ def temp_dir():
     yield test_dir
     shutil.rmtree(test_dir)
 
+
 @pytest.fixture
 def mock_home_dir(temp_dir):
     """Create a mock home directory within the temporary directory."""
     return temp_dir
+
 
 @pytest.fixture
 def history_file(mock_home_dir):
@@ -36,6 +40,7 @@ def history_file(mock_home_dir):
         f.write(": 1629882013:0;git push\n")
         f.write(": 1629882014:0;code .\n")
     return history_file_path
+
 
 @pytest.fixture
 def commands_file(temp_dir):

@@ -8,10 +8,12 @@
 - `README.md`: usage notes; `.env.example` for local overrides.
 
 ## Build, Test, and Development Commands
-- Run cleaner (dry-run): `python3 scripts/clean_history.py --commands-file scripts/commands_to_remove.txt --dry-run`
-- Apply cleaner: `python3 scripts/clean_history.py --commands-file scripts/commands_to_remove.txt`
-- Full workflow + tests: `bash scripts/run_workflow.sh`
-- Run tests only: `pytest -q` (from repo root)
+- Sync Python dependencies: `uv sync`
+- Prefer Python repo workflows through `uv run poe <task>`
+- Run cleaner (dry-run): `uv run poe hist-dry-run`
+- Apply cleaner: `uv run poe hist-clean`
+- Full workflow + tests: `uv run poe workflow`
+- Run tests only: `uv run poe test`
 - Install/link configs: `bash install.sh` (review before running on a new machine)
 
 ## Coding Style & Naming Conventions
@@ -23,7 +25,7 @@
 ## Testing Guidelines
 - Framework: `pytest` with fixtures in `scripts/conftest.py`.
 - Tests live next to tools in `scripts/`; name tests `test_*.py`.
-- Add tests for new script behavior (e.g., new filters/flags) and run `pytest` locally.
+- Add tests for new script behavior (e.g., new filters/flags) and run `uv run poe test` locally.
 
 ## Commit & Pull Request Guidelines
 - Commits: use Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`). Example: `feat: add whitespace normalization to history cleaner`.

@@ -1,0 +1,32 @@
+[project]
+name = "dotfiles"
+version = "0.1.0"
+description = "Utility scripts and tests for shell dotfiles"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[dependency-groups]
+dev = [
+  "poethepoet>=0.32.0",
+  "pytest>=8.0.0",
+  "ruff>=0.12.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["scripts"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[tool.poe]
+include = "poe_tasks.toml"
+envfile = ".env"

@@ -1,0 +1,20 @@
+# Copy to ~/.bashrc.local for machine-specific overrides.
+
+# Personal directory shortcuts.
+alias cdn='cd "$HOME/notes"'
+alias cdp='cd "$HOME/projects"'
+alias cdd='cd "$HOME/Downloads"'
+alias cds='cd "$HOME/system_design"'
+alias cdm='cd "$HOME/ml"'
+
+# Optional bash-specific CDPATH additions.
+export CDPATH=".:$HOME/projects:$HOME/ml"
+
+# Optional Conda initialization.
+if [[ $- == *i* ]]; then
+  if [ -f "$HOME/miniconda3/etc/profile.d/conda.sh" ]; then
+    . "$HOME/miniconda3/etc/profile.d/conda.sh"
+  elif [ -d "$HOME/miniconda3/bin" ]; then
+    export PATH="$HOME/miniconda3/bin:$PATH"
+  fi
+fi

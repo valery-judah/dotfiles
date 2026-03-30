@@ -4,7 +4,7 @@ import os
 import re
 import shutil
 import subprocess
-from typing import List, Tuple, Set, Optional
+from typing import List, Optional, Set, Tuple
 
 
 def _detect_history_file(explicit: Optional[str] = None) -> str:
@@ -27,7 +27,11 @@ def _detect_history_file(explicit: Optional[str] = None) -> str:
     home = os.path.expanduser("~")
     candidates = [
         os.path.join(home, ".zsh_history"),
-        os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(home, ".local", "state")), "zsh", "history"),
+        os.path.join(
+            os.environ.get("XDG_STATE_HOME", os.path.join(home, ".local", "state")),
+            "zsh",
+            "history",
+        ),
         os.path.join(home, ".zhistory"),
     ]
     for p in candidates:
@@ -190,10 +194,19 @@ def clean_zsh_history(
 
 def _build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Clean and normalize zsh history")
-    p.add_argument("--history", dest="history_file", help="Path to history file (defaults to detection)")
+    p.add_argument(
+        "--history", dest="history_file", help="Path to history file (defaults to detection)"
+    )
     p.add_argument("--commands-file", dest="commands_file", help="Path to commands_to_remove.txt")
-    p.add_argument("--no-reload", dest="reload_shell", action="store_false", help="Do not reload zsh history after cleaning")
-    p.add_argument("--dry-run", dest="dry_run", action="store_true", help="Show changes without writing")
+    p.add_argument(
+        "--no-reload",
+        dest="reload_shell",
+        action="store_false",
+        help="Do not reload zsh history after cleaning",
+    )
+    p.add_argument(
+        "--dry-run", dest="dry_run", action="store_true", help="Show changes without writing"
+    )
     return p
 
 

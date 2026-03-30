@@ -26,9 +26,9 @@ import os
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Optional
 
 
 @dataclass
@@ -140,55 +140,69 @@ def evaluate(diag: Diagnostics) -> Dict[str, Any]:
     if diag.term_program.lower() == "vscode":
         checks.append(CheckResult("VS Code terminal", "PASS", f"TERM_PROGRAM={diag.term_program}"))
     else:
-        checks.append(CheckResult("VS Code terminal", "WARN", f"TERM_PROGRAM={diag.term_program!r}"))
+        checks.append(
+            CheckResult("VS Code terminal", "WARN", f"TERM_PROGRAM={diag.term_program!r}")
+        )
 
     # Env var presence
     if diag.vscode_shell_integration_env:
         if diag.vscode_shell_integration_env_exists:
-            checks.append(CheckResult(
-                "VSCODE_SHELL_INTEGRATION env",
-                "PASS",
-                f"{diag.vscode_shell_integration_env}",
-            ))
+            checks.append(
+                CheckResult(
+                    "VSCODE_SHELL_INTEGRATION env",
+                    "PASS",
+                    f"{diag.vscode_shell_integration_env}",
+                )
+            )
         else:
-            checks.append(CheckResult(
-                "VSCODE_SHELL_INTEGRATION env",
-                "FAIL",
-                f"Set but not found: {diag.vscode_shell_integration_env}",
-            ))
+            checks.append(
+                CheckResult(
+                    "VSCODE_SHELL_INTEGRATION env",
+                    "FAIL",
+                    f"Set but not found: {diag.vscode_shell_integration_env}",
+                )
+            )
     else:
         checks.append(CheckResult("VSCODE_SHELL_INTEGRATION env", "WARN", "not set"))
 
     # Code CLI
     if diag.code_cli_path:
-        checks.append(CheckResult("VS Code CLI", "PASS", f"{diag.code_cli} at {diag.code_cli_path}"))
+        checks.append(
+            CheckResult("VS Code CLI", "PASS", f"{diag.code_cli} at {diag.code_cli_path}")
+        )
     else:
         checks.append(CheckResult("VS Code CLI", "WARN", "code/code-insiders not on PATH"))
 
     # Integration path via CLI
     if diag.code_cli_path:
         if diag.integration_path_from_cli:
-            checks.append(CheckResult(
-                "Integration path via CLI",
-                "PASS",
-                diag.integration_path_from_cli,
-            ))
+            checks.append(
+                CheckResult(
+                    "Integration path via CLI",
+                    "PASS",
+                    diag.integration_path_from_cli,
+                )
+            )
         else:
             checks.append(CheckResult("Integration path via CLI", "WARN", "not found via CLI"))
     else:
         checks.append(CheckResult("Integration path via CLI", "WARN", "skipped (CLI missing)"))
 
     # PATH hygiene
-    checks.append(CheckResult(
-        "/usr/local/bin in PATH",
-        "PASS" if diag.path_contains_usr_local_bin else "WARN",
-        str(diag.path_contains_usr_local_bin),
-    ))
-    checks.append(CheckResult(
-        f"{str(Path.home() / '.local/bin')} in PATH",
-        "PASS" if diag.path_contains_local_bin else "WARN",
-        str(diag.path_contains_local_bin),
-    ))
+    checks.append(
+        CheckResult(
+            "/usr/local/bin in PATH",
+            "PASS" if diag.path_contains_usr_local_bin else "WARN",
+            str(diag.path_contains_usr_local_bin),
+        )
+    )
+    checks.append(
+        CheckResult(
+            f"{str(Path.home() / '.local/bin')} in PATH",
+            "PASS" if diag.path_contains_local_bin else "WARN",
+            str(diag.path_contains_local_bin),
+        )
+    )
 
     # zshrc hints
     rc_label = f"{diag.shell}rc has integration block"
@@ -229,9 +243,15 @@ def recommendations(diag: Diagnostics) -> list[str]:
         recs.append("Ensure VS Code Terminal › Shell Integration is enabled in settings.")
 
     if not diag.code_cli_path:
-        recs.append("Install the 'code' CLI: Command Palette → Shell Command: Install 'code' in PATH.")
+        recs.append(
+            "Install the 'code' CLI: Command Palette → Shell Command: Install 'code' in PATH."
+        )
 
-    if diag.term_program.lower() == "vscode" and not diag.integration_path_from_cli and not diag.vscode_shell_integration_env:
+    if (
+        diag.term_program.lower() == "vscode"
+        and not diag.integration_path_from_cli
+        and not diag.vscode_shell_integration_env
+    ):
         recs.append("Restart VS Code after updating, then open a fresh terminal.")
         recs.append("Confirm default profile is zsh: Terminal: Select Default Profile → zsh.")
 
@@ -241,7 +261,9 @@ def recommendations(diag: Diagnostics) -> list[str]:
         recs.append("Add ~/.local/bin to PATH early in ~/.zshrc (already done in this repo).")
 
     if not (diag.rc_home_has_integration or diag.rc_repo_has_integration):
-        recs.append(f"Add a guarded VS Code integration block to ~/.{diag.shell}rc (present in repo '{diag.shell}rc').")
+        recs.append(
+            f"Add a guarded VS Code integration block to ~/.{diag.shell}rc (present in repo '{diag.shell}rc')."
+        )
 
     return recs
 
@@ -259,7 +281,9 @@ def colorize(status: str, no_color: bool) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Check VS Code shell integration health")
-    ap.add_argument("--shell", choices=["zsh", "bash"], default="zsh", help="Shell to check (default: zsh)")
+    ap.add_argument(
+        "--shell", choices=["zsh", "bash"], default="zsh", help="Shell to check (default: zsh)"
+    )
     ap.add_argument("--json", action="store_true", help="Output machine-readable JSON")
     ap.add_argument("--no-color", action="store_true", help="Disable ANSI colors")
     args = ap.parse_args()
