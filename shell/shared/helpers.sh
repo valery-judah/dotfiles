@@ -9,6 +9,10 @@ mkcd() {
 y() {
   local tmp cwd
   tmp="$(mktemp -t "yazi-cwd.XXXXXX")" || return 1
+
+  if [ "$#" -eq 0 ]; then
+    set -- .
+  fi
   command yazi "$@" --cwd-file="$tmp"
   IFS= read -r -d '' cwd < "$tmp"
   [ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd"
