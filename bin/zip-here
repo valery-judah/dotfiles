@@ -1,0 +1,31 @@
+#!/bin/sh
+
+# Add files and folders to a zip archive in the current directory.
+# Each one is stored under its own name, without its parent folders.
+# If the archive already exists, the files are added to it.
+
+set -eu
+
+if [ "$#" -lt 2 ]; then
+  printf '%s\n' "usage: zip-here <archive[.zip]> <file-or-folder>..." >&2
+  exit 1
+fi
+
+archive=$1
+shift
+
+case $archive in
+  *.zip) ;;
+  *) archive=$archive.zip ;;
+esac
+
+case $archive in
+  /*) ;;
+  *) archive=$PWD/$archive ;;
+esac
+
+for target in "$@"; do
+  (cd "$(dirname "$target")" && zip -r -q "$archive" "$(basename "$target")" -x '*.DS_Store')
+done
+
+printf '%s\n' "Wrote $archive"

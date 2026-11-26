@@ -1,0 +1,22 @@
+#!/bin/sh
+
+set -eu
+
+if [ "$#" -ne 1 ]; then
+  printf '%s\n' "usage: copypath <file-or-folder>" >&2
+  exit 1
+fi
+
+if ! command -v pbcopy >/dev/null 2>&1; then
+  printf '%s\n' "copypath requires pbcopy" >&2
+  exit 1
+fi
+
+target_path=$1
+if command -v realpath >/dev/null 2>&1; then
+  target_path=$(realpath "$target_path")
+elif [ "${target_path#/}" = "$target_path" ]; then
+  target_path=$PWD/$target_path
+fi
+
+printf '%s\n' "$target_path" | pbcopy

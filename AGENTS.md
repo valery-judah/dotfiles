@@ -14,13 +14,14 @@
 - Apply cleaner: `uv run poe hist-clean`
 - Full workflow + tests: `uv run poe workflow`
 - Run tests only: `uv run poe test`
-- Install/link configs: `bash install.sh` (review before running on a new machine)
+- Install/link configs: `./install.sh` (review before running on a new machine)
 
 ## Coding Style & Naming Conventions
 - Python: 4‑space indent, prefer type hints; keep modules small and single‑purpose.
 - Shell: POSIX where possible; `set -euo pipefail` for scripts; use long options.
 - Files: scripts in `scripts/` with descriptive names; tests as `test_*.py`.
-- Formatting: keep lines ≤ 100 chars; use meaningful variable names.
+- Formatting: in code, keep lines ≤ 100 chars, comments and docstrings included; use meaningful variable names.
+- Markdown: write each paragraph or list item as one line; don't hard-wrap.
 
 ## Testing Guidelines
 - Framework: `pytest` with fixtures in `scripts/conftest.py`.

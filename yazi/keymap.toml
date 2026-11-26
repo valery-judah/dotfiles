@@ -1,0 +1,79 @@
+# Bookmarks (yamb.yazi): u + key
+[[mgr.prepend_keymap]]
+on = [ "u", "a" ]
+run = "plugin yamb save"
+desc = "Add bookmark"
+
+[[mgr.prepend_keymap]]
+on = [ "u", "g" ]
+run = "plugin yamb jump_by_key"
+desc = "Jump to bookmark by key"
+
+[[mgr.prepend_keymap]]
+on = [ "u", "G" ]
+run = "plugin yamb jump_by_fzf"
+desc = "Search bookmarks with fzf"
+
+[[mgr.prepend_keymap]]
+on = [ "u", "d" ]
+run = "plugin yamb delete_by_key"
+desc = "Delete bookmark by key"
+
+[[mgr.prepend_keymap]]
+on = [ "u", "D" ]
+run = "plugin yamb delete_by_fzf"
+desc = "Delete bookmark with fzf"
+
+[[mgr.prepend_keymap]]
+on = [ "u", "r" ]
+run = "plugin yamb rename_by_key"
+desc = "Rename bookmark by key"
+
+# Column layout: T cycles layouts (plugins/cycle-layout.yazi), \ + key uses toggle-pane
+[[mgr.prepend_keymap]]
+on = "T"
+run = "plugin cycle-layout"
+desc = "Cycle column layouts"
+
+[[mgr.prepend_keymap]]
+on = [ "\\", "p" ]
+run = "plugin toggle-pane min-preview"
+desc = "Show or hide the preview"
+
+[[mgr.prepend_keymap]]
+on = [ "\\", "P" ]
+run = "plugin toggle-pane max-preview"
+desc = "Maximize or restore the preview"
+
+[[mgr.prepend_keymap]]
+on = [ "\\", "h" ]
+run = "plugin toggle-pane min-parent"
+desc = "Show or hide the parent column"
+
+[[mgr.prepend_keymap]]
+on = [ "\\", "c" ]
+run = "plugin toggle-pane max-current"
+desc = "Maximize or restore the current column"
+
+[[mgr.prepend_keymap]]
+on = [ "\\", "r" ]
+run = "plugin toggle-pane reset"
+desc = "Reset the column widths"
+
+# Copy paths relative to the git root (plugins/copy-relative.yazi)
+[[mgr.prepend_keymap]]
+on = [ "c", "r" ]
+run = "plugin copy-relative"
+desc = "Copy relative path of the file"
+
+[[mgr.prepend_keymap]]
+on = [ "c", "R" ]
+run = "plugin copy-relative dir"
+desc = "Copy relative path of the current directory"
+
+# Compress the selected files, or the file under the cursor, with ouch (plugins/ouch.yazi).
+# The format comes from the extension of the name you type: .zip (default), .tar.gz, .7z, ...
+[[mgr.prepend_keymap]]
+on = "C"
+run = "plugin ouch"
+desc = "Compress with ouch"

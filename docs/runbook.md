@@ -1,0 +1,160 @@
+# Dotfiles runbook
+
+Step-by-step instructions for setting up, using, and changing this repo. For an overview of the layout, see the [README](../README.md).
+
+Contents:
+
+1. [Set up a new Mac](#set-up-a-new-mac)
+2. [Shell commands and aliases](#shell-commands-and-aliases)
+3. [yazi file manager](#yazi-file-manager)
+4. [Jump to yazi bookmarks from the shell (`ug`)](#jump-to-yazi-bookmarks-from-the-shell-ug)
+5. [Python with uv](#python-with-uv)
+6. [Change the shell config](#change-the-shell-config)
+7. [Clean and back up zsh history](#clean-and-back-up-zsh-history)
+8. [Measure shell start time](#measure-shell-start-time)
+9. [Troubleshooting](#troubleshooting)
+
+## Set up a new Mac
+
+1. Install [Homebrew](https://brew.sh/), [Oh My Zsh](https://ohmyz.sh/), and the tools the config uses: `brew install uv fzf yazi`.
+2. Install the zsh theme and plugins into `~/.oh-my-zsh/custom`: powerlevel10k, zsh-completions, fzf-tab, zsh-autosuggestions, zsh-syntax-highlighting, zsh-history-substring-search.
+3. Clone this repo, `cd` into it, and run `uv sync` to create the Python environment.
+4. Copy the examples you need: `cp .env.example .env`, and optionally `cp .zshrc.local.example ~/.zshrc.local`.
+5. Review and run `./install.sh` (or `make install`). It symlinks `zshrc` and `zprofile` into `$HOME`, links `yazi/` to `~/.config/yazi`, installs yazi plugins with `ya pkg install`, and links `bin/` commands into `~/.local/bin`. Existing files are moved to `~/.dotfiles_backup_<timestamp>/` first.
+6. Start a new login shell: `exec zsh -l`.
+
+Running `./install.sh` again is safe: links that are already correct are left alone.
+
+To undo the install, delete the symlinks (`~/.zshrc`, `~/.zprofile`, `~/.config/yazi`, and the `bin/` links in `~/.local/bin`) and move your old files back from `~/.dotfiles_backup_<timestamp>/`.
+
+## Shell commands and aliases
+
+The config is for zsh only. Coding agents that run commands in bash get PATH from the zsh session that started them, so they don't need a bash config.
+
+| Command | What it does |
+| --- | --- |
+| `y` / `y <path>` | Open yazi in the current folder (or `<path>`); when you quit, the shell moves to the folder yazi was in |
+| `ug1`, `ug <key>`, `ug` | Jump to a yazi bookmark (see [below](#jump-to-yazi-bookmarks-from-the-shell-ug)) |
+| `mkcd <dir>` | Create a folder and `cd` into it |
+| `copypath <path>` | Copy the absolute path of a file or folder to the clipboard |
+| `zip-here <archive> <file>...` | Add files and folders to `<archive>.zip` in the current folder, each under its own name without parent folders |
+| `b` | Go back to the previous folder (`cd -`) |
+| `c` | Open the current folder in VS Code (only if `code` is installed) |
+| `python`, `pip` | Run `python3` and `python3 -m pip` |
+| `gc` | Stage everything and commit with a message (`ga . && gcam`) |
+| `zshconfig` | Open `~/.zshrc` in vim |
+
+`copypath` and `zip-here` are scripts in `bin/` and work from any program. The rest are shell functions and aliases defined in `shell/shared/helpers.sh`, `shell/zsh/aliases.zsh`, and `shell/zsh/python.zsh`.
+
+To add a new command, put a script in `bin/` and run `./install.sh` to link it, or add a function to `shell/shared/helpers.sh` if it has to change the current shell (for example, to `cd`). Add a test to `scripts/test_shell_configs.py`.
+
+## yazi file manager
+
+The config lives in `yazi/` and is linked to `~/.config/yazi`. Keys added by this repo (`yazi/keymap.toml`):
+
+| Key | What it does |
+| --- | --- |
+| `u a`, `u r`, `u d`, `u D` | Add, rename, delete by key, delete with fzf: bookmarks |
+| `u g`, `u G` | Jump to a bookmark by key / with fzf |
+| `T` | Cycle column layouts |
+| `\ p` / `\ P` | Show or hide the preview / maximize or restore it |
+| `\ h` | Show or hide the parent column |
+| `\ c` | Maximize or restore the current column |
+| `\ r` | Reset the column widths |
+| `c r` / `c R` | Copy the relative path of the file / of the current folder |
+| `C` | Compress the selected files with ouch |
+
+Plugins are listed in `yazi/package.toml`. To install or update them, run `ya pkg install` or `ya pkg upgrade`.
+
+## Jump to yazi bookmarks from the shell (`ug`)
+
+`ug` reads the bookmarks that the yamb.yazi plugin saves in `~/.config/yazi/bookmark` and moves the shell to the bookmarked folder. The name matches the `u g` key in yazi. Each bookmark has a tag (its name), a path, and a one-character key.
+
+| Command | What it does |
+| --- | --- |
+| `ug1`, `ugp`, `ugn`, ... | Go to the bookmark with that key (`ug` plus the key, no space) |
+| `ug 1` | Same as `ug1` |
+| `ug phased` | Go to the bookmark with that tag; a key match wins over a tag match |
+| `ug` | Pick a bookmark with fzf (prints the list if fzf isn't installed) |
+| `ug --reload` | Reread the bookmark file and rebuild the `ug<key>` aliases in this shell |
+| `uv run poe ug-list` | Show each bookmark and the alias it gets, without changing anything |
+
+If a bookmark points to a file, `ug` goes to the folder that holds the file.
+
+The `ug<key>` aliases are built when the shell starts (about 0.2 ms) and again each time you leave yazi through `y`. Only keys made of letters or digits get an alias; `ug <key>` works for any key. After changing bookmarks:
+
+1. If you opened yazi with `y`, there's nothing to do.
+2. If you opened `yazi` directly, edited the file, or changed bookmarks in another terminal, run `ug --reload`.
+
+`uv run poe ug-list` can't apply the aliases: a poe task runs as a separate process and can't change your terminal's aliases.
+
+## Python with uv
+
+Python versions and environments are managed by uv. pyenv and conda aren't used.
+
+| Task | Command |
+| --- | --- |
+| Install a Python version | `uv python install 3.12` |
+| Set a project's Python version | `uv python pin 3.12` (writes `.python-version`) |
+| Add a package to a project | `uv add <package>` |
+| Run something in the project environment | `uv run <command>`, e.g. `uv run python script.py` |
+| Run a tool once without installing it | `uvx <tool>`, or `uvx --from <package> <command>` |
+| Install a command for every shell | `uv tool install <package>`; list with `uv tool list` |
+
+Outside a project, `python` and `pip` run Homebrew's newest `python3`. Homebrew's Python refuses `pip install` outside a virtual environment, so use `uv add` or `uv tool install`. Inside an activated venv, `python` uses the venv's Python. uv venvs don't include pip, so install packages there with `uv add` or `uv pip install`.
+
+Keep packages that only one project needs in that project (`uv add`), and use `uv tool install` only for commands you use in many places.
+
+## Change the shell config
+
+Where things live:
+
+- `zshrc`, `zprofile`: entry files; they find the repo and load the modules in order.
+- `shell/shared/`: PATH (`path.sh`), Homebrew (`homebrew.sh`), `.env` loading (`env.sh`), and functions (`helpers.sh`).
+- `shell/zsh/`: oh-my-zsh and plugins (`core.zsh`), history, prompt, fzf, aliases, and editor integrations.
+- `~/.zshrc.local`: machine-specific settings, loaded last. Use these for personal paths, aliases, and anything a tool installer wants to add.
+- `.env` in the repo: environment variables and secrets, loaded into every shell. Never commit it; `.env.example` holds placeholder names.
+
+After an edit:
+
+1. Check the syntax: `make check-shell`.
+2. Run the checks: `uv run poe verify` (formatting, lint, and tests).
+3. Load the change in your terminal: `exec zsh`.
+
+If the new config breaks your shell, open a terminal with a clean config to fix it: `zsh -f` (zsh with no config).
+
+## Clean and back up zsh history
+
+The history file is `~/.local/state/zsh/history`. The cleaner removes commands listed in `scripts/commands_to_remove.txt` (one pattern per line, `*` allowed) and normalizes whitespace.
+
+1. Preview the changes: `uv run poe hist-dry-run`.
+2. Apply them: `uv run poe hist-clean`. It writes a backup next to the history file first (`history_<timestamp>.bak`).
+3. To also run the tests afterwards: `uv run poe workflow`.
+
+To back up the history and `.env` into the repo's ignored `.backups/` folder: `make backup-state`, or `make backup-state TAG=before-cleanup` to name the folder.
+
+## Measure shell start time
+
+A new zsh starts in about 90 ms. To check it after a change:
+
+```bash
+for i in 1 2 3; do /usr/bin/time -p zsh -l -i -c exit 2>&1 | grep real; done
+```
+
+To see which functions take the time, use zsh's profiler. `ZDOTDIR` points at an empty folder so `~/.zshrc` loads only once, after the profiler starts:
+
+```bash
+ZDOTDIR=$(mktemp -d) zsh -i -c 'zmodload zsh/zprof; source ~/.zshrc; zprof' | head -20
+```
+
+Most of the remaining time is oh-my-zsh and its plugins (about 50 ms). Avoid adding `eval "$(<tool> init)"` lines that run on every start; they start a new process each time. Put tools in `~/.local/bin` or on PATH instead when you can.
+
+## Troubleshooting
+
+- **A command is missing after `./install.sh`:** run `exec zsh -l` so the shell rereads PATH.
+- **The terminal in VS Code behaves differently:** VS Code adds its own shell integration when `terminal.integrated.shellIntegration.enabled` is on, and this config turns off p10k instant prompt there (`shell/zsh/bootstrap.zsh`). Check that VS Code's default terminal profile is zsh.
+- **`gitstatus failed to initialize` when running `zsh -i -c ...` from a script:** powerlevel10k's git status helper needs a real terminal. It's harmless in scripts and doesn't appear in normal terminals.
+- **`python: command not found` or a "no such file" error from `~/.pyenv/shims`:** the terminal was opened before pyenv was removed. Run `exec zsh`.
+- **`ug: no bookmark file at ...`:** no bookmark has been saved yet, or `YAZI_CONFIG_HOME` points somewhere else. Add one with `u a` in yazi.
+- **`ug: no bookmark with key or tag "x"`:** run `uv run poe ug-list` to see the current keys and tags.
+- **`ug1: command not found` right after adding a bookmark:** run `ug --reload`, or open a new shell.

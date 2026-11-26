@@ -1,6 +1,8 @@
 # Dotfiles
 
-Portable shell config with thin `zshrc`/`bashrc` entrypoints, shared modules, XDG-friendly history, and repo-local `.env` loading.
+zsh config with a thin `zshrc` entrypoint, small modules, XDG-friendly history, and repo-local `.env` loading.
+
+For step-by-step instructions (setup, commands, yazi, Python with uv, changing the config, history cleanup, and troubleshooting), see the [runbook](docs/runbook.md).
 
 ## Quick Start
 
@@ -13,16 +15,16 @@ Portable shell config with thin `zshrc`/`bashrc` entrypoints, shared modules, XD
    ```bash
    cp .env.example .env
    ```
-4. Optionally copy local override examples into your home directory:
+4. Optionally copy the local override example into your home directory:
    ```bash
    cp .zshrc.local.example ~/.zshrc.local
-   cp .bashrc.local.example ~/.bashrc.local
    ```
 5. Run the installer:
    ```bash
    ./install.sh
    ```
-6. Restart your shell:
+6. Use installed repo commands immediately if your shell already has `~/.local/bin` on `PATH`.
+7. If this is the first time your shell is using these dotfiles, start a new login shell:
    ```bash
    exec zsh -l
    ```
@@ -47,17 +49,19 @@ uv run poe workflow
 
 ## Layout
 
-- `zshrc`, `bashrc`: thin entrypoints that resolve the repo root and source modules.
-- `shell/shared/`: cross-shell PATH, Homebrew, `.env`, and helper functions.
+- `zshrc`, `zprofile`: thin entrypoints that resolve the repo root and source modules.
+- `bin/`: small user commands installed into `~/.local/bin` by `install.sh`.
+- `shell/shared/`: PATH, Homebrew, `.env`, and helper functions, written in plain sh syntax where possible.
 - `shell/zsh/`: zsh-only bootstrap, oh-my-zsh, history, prompt, and shell options.
-- `shell/bash/`: bash-only bootstrap, history, and shell integrations.
-- `.zshrc.local.example`, `.bashrc.local.example`: templates for personal aliases, Conda setup, and other machine-specific overrides.
+- `yazi/`: yazi config, plugins, and bookmarks; linked to `~/.config/yazi` by `install.sh`.
+- `docs/`: the [runbook](docs/runbook.md) and other notes.
+- `.zshrc.local.example`: template for personal aliases and other machine-specific overrides.
 
 ## Local Overrides
 
 - Base tracked config is portable by default.
-- Put personal paths, directory aliases, and tool-managed blocks such as Conda in `~/.zshrc.local` or `~/.bashrc.local`.
-- The entrypoints source those local files last, so they override tracked defaults cleanly.
+- Put personal paths, directory aliases, and lines that tool installers add in `~/.zshrc.local`.
+- `zshrc` sources that file last, so they override tracked defaults cleanly.
 
 ## Environment Variables
 
@@ -68,16 +72,50 @@ uv run poe workflow
 ## Zsh Highlights
 
 - Plugins: `git docker zsh-completions fzf-tab zsh-history-substring-search zsh-autosuggestions zsh-syntax-highlighting`
+- Custom completion directory: `~/.zsh/completions` is added to `fpath`
 - History path: `${XDG_STATE_HOME:-~/.local/state}/zsh/history`
 - Optional Powerlevel10k instant prompt and `~/.p10k.zsh`
 - Optional `~/.fzf.zsh`
-- Shared helpers include `mkcd`, `y`, `c`, and `b`
+- Shared helpers include `mkcd`, `copypath`, `y`, `ug`, `c`, and `b`
+- Repo commands installed into `~/.local/bin` include `copypath`
 
-## Bash Highlights
+## Commands
 
-- History path: `${XDG_STATE_HOME:-~/.local/state}/bash/history`
-- Optional `~/.fzf.bash`
-- Shared helpers include `mkcd`, `y`, `c`, and `b`
+### `copypath`
+
+- Installed into `~/.local/bin` by `./install.sh` or `make install`
+- Copies an absolute file or directory path to the macOS clipboard with `pbcopy`
+- Accepts normal shell filename completion when you type an argument and press `Tab`
+
+Examples:
+
+```bash
+copypath myfile.txt
+copypath ./src/main.py
+copypath ../some-folder
+```
+
+If `copypath` is not available in the current shell after install, start a new shell once:
+
+```bash
+exec zsh -l
+```
+
+### `y`
+
+- Runs `yazi` and applies its selected directory back to the current shell
+- `y` starts in the current directory, matching `y .`
+- `y <path>` still opens a specific path when you want it
+
+### `ug`
+
+Jumps to yazi bookmarks from the shell. Full steps and troubleshooting: [runbook](docs/runbook.md#jump-to-yazi-bookmarks-from-the-shell-ug).
+
+- `ug1`, `ugp`, ...: go to the bookmark with that key
+- `ug <key>` or `ug <tag>`: same, with a space, e.g. `ug 1` or `ug phased`
+- `ug`: pick a bookmark with fzf
+- `ug --reload`: rebuild the aliases after bookmarks change outside `y`
+- `uv run poe ug-list`: show each bookmark and its alias
 
 ## Scripts And Make Targets
 
@@ -91,10 +129,11 @@ uv run poe workflow
 - `make verify`: run formatting, lint, and tests through `uv run poe`
 - `make check-shell`: run syntax checks for tracked shell entrypoints and modules
 - `make workflow`: run the history cleaner and test suite through `uv run poe`
-- `make install`: symlink `zshrc`, `zprofile`, and `bashrc` into `$HOME`
+- `make install`: symlink `zshrc`, `zprofile`, `yazi/`, and repo `bin/` commands into `$HOME`
 
 ## Notes
 
 - `install.sh` keeps the tracked entrypoints as the source of truth by symlinking them into `$HOME`.
+- `install.sh` also symlinks tracked commands from `bin/` into `~/.local/bin`.
 - `zprofile` remains minimal and separate for login-shell setup.
 - If you use Powerlevel10k, install it and configure your terminal font separately.

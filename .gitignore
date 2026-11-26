@@ -57,3 +57,11 @@ yarn-error.log*
 
 # Local backups (history, env)
 .backups/
+
+# Yazi: plugins and flavors are restored with `ya pkg install`; bookmarks are personal
+# cycle-layout and copy-relative are my own plugins, so they stay in git
+yazi/plugins/*
+!yazi/plugins/cycle-layout.yazi/
+!yazi/plugins/copy-relative.yazi/
+yazi/flavors/
+yazi/bookmark

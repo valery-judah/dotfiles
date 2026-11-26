@@ -1,3 +1,2 @@
-if [[ "$TERM_PROGRAM" == "kiro" ]] && command -v kiro >/dev/null 2>&1; then
-  . "$(kiro --locate-shell-integration-path zsh)"
-fi
+# OrbStack adds completion definitions and other shell integrations here.
+[[ -r "$HOME/.orbstack/shell/init.zsh" ]] && source "$HOME/.orbstack/shell/init.zsh"

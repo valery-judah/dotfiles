@@ -11,8 +11,8 @@ if [[ -z "${DOTFILES_ROOT:-}" ]]; then
 fi
 
 _dotfiles_source_module() {
-  local module_path="$1"
-  [[ -r "$module_path" ]] && source "$module_path"
+  local source_file="$1"
+  [[ -r "$source_file" ]] && source "$source_file"
 }
 
 _dotfiles_source_module "$DOTFILES_ROOT/shell/shared/path.sh"
@@ -30,4 +30,9 @@ _dotfiles_source_module "$DOTFILES_ROOT/shell/zsh/prompt.zsh"
 _dotfiles_source_module "$DOTFILES_ROOT/shell/zsh/integrations.zsh"
 unset -f _dotfiles_source_module
 
-[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+if [[ -f "$HOME/.zshrc.local" ]]; then
+  source "$HOME/.zshrc.local"
+fi
+
+# ocp: opencode profile picker
+export OCP_KEYS_FILE="$HOME/projects/adm/keys/keys.txt"

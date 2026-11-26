@@ -19,16 +19,16 @@ def _install_fake_yazi(bin_dir: Path, args_file: Path) -> None:
     (bin_dir / "yazi").write_text(
         (
             "#!/bin/sh\n"
-            "args_file=\"$YAZI_ARGS_FILE\"\n"
-            "cwd_file=\"\"\n"
-            "for arg in \"$@\"; do\n"
-            "  printf '%s\\n' \"$arg\" >> \"$args_file\"\n"
-            "  case \"$arg\" in\n"
+            'args_file="$YAZI_ARGS_FILE"\n'
+            'cwd_file=""\n'
+            'for arg in "$@"; do\n'
+            '  printf \'%s\\n\' "$arg" >> "$args_file"\n'
+            '  case "$arg" in\n'
             "    --cwd-file=*) cwd_file=${arg#--cwd-file=} ;;\n"
             "  esac\n"
             "done\n"
-            "if [ -n \"$cwd_file\" ] && [ -n \"$YAZI_TARGET_CWD\" ]; then\n"
-            "  printf '%s\\0' \"$YAZI_TARGET_CWD\" > \"$cwd_file\"\n"
+            'if [ -n "$cwd_file" ] && [ -n "$YAZI_TARGET_CWD" ]; then\n'
+            '  printf \'%s\\0\' "$YAZI_TARGET_CWD" > "$cwd_file"\n'
             "fi\n"
         ),
         encoding="utf-8",
@@ -50,6 +50,7 @@ def test_zshrc_sources_modules_and_local_override(tmp_path):
             (
                 'source "$HOME/.zshrc" && '
                 "typeset -f mkcd >/dev/null && "
+                "typeset -f copypath >/dev/null && "
                 "typeset -f y >/dev/null && "
                 'print -r -- "$DOTFILES_ROOT" && '
                 'print -r -- "$HISTFILE" && '
@@ -69,22 +70,18 @@ def test_zshrc_sources_modules_and_local_override(tmp_path):
     ]
 
 
-def test_bashrc_sources_modules_and_local_override(tmp_path):
-    (tmp_path / ".bashrc").symlink_to(ROOT_DIR / "bashrc")
-    (tmp_path / ".bashrc.local").write_text(
-        'export DOTFILES_TEST_MARKER="bash-local"\n',
-        encoding="utf-8",
-    )
+def test_zshrc_preserves_zsh_module_path(tmp_path):
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
 
     result = subprocess.run(
         [
-            "bash",
+            "zsh",
             "-c",
             (
-                'source "$HOME/.bashrc" && '
-                "declare -F mkcd >/dev/null && "
-                "declare -F y >/dev/null && "
-                'printf \'%s\\n\' "$DOTFILES_ROOT" "$HISTFILE" "$DOTFILES_TEST_MARKER"'
+                'source "$HOME/.zshrc" >/dev/null 2>&1; '
+                "autoload -Uz compinit && "
+                "zmodload zsh/parameter && "
+                "print -r -- ok"
             ),
         ],
         check=True,
@@ -93,12 +90,7 @@ def test_bashrc_sources_modules_and_local_override(tmp_path):
         env=_shell_env(tmp_path),
     )
 
-    assert result.stdout.splitlines() == [
-        str(ROOT_DIR),
-        str(tmp_path / ".local" / "state" / "bash" / "history"),
-        "bash-local",
-    ]
-
+    assert result.stdout.splitlines() == ["ok"]
 
 
 def test_y_defaults_to_current_directory_and_updates_cwd_in_zsh(tmp_path):
@@ -124,9 +116,9 @@ def test_y_defaults_to_current_directory_and_updates_cwd_in_zsh(tmp_path):
             (
                 'source "$HOME/.zshrc" && '
                 'export PATH="$HOME/bin:$PATH" && '
-                'hash -r && '
+                "hash -r && "
                 'cd "$HOME/project" && '
-                'y && '
+                "y && "
                 'print -r -- "$PWD"'
             ),
         ],
@@ -138,3 +130,134 @@ def test_y_defaults_to_current_directory_and_updates_cwd_in_zsh(tmp_path):
 
     assert result.stdout.splitlines() == [str(target_dir)]
     assert args_file.read_text(encoding="utf-8").splitlines()[0] == "."
+
+
+def test_zshrc_copypath_uses_pbcopy(tmp_path):
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    capture_file = tmp_path / "clipboard.txt"
+    (bin_dir / "pbcopy").write_text(
+        f'#!/bin/sh\ncat > "{capture_file}"\n',
+        encoding="utf-8",
+    )
+    (bin_dir / "pbcopy").chmod(0o755)
+    nested_dir = tmp_path / "project"
+    nested_dir.mkdir()
+    target_file = nested_dir / "notes.txt"
+    target_file.write_text("sample\n", encoding="utf-8")
+
+    env = _shell_env(tmp_path)
+    env["PATH"] = f"{bin_dir}:{env['PATH']}"
+
+    subprocess.run(
+        [
+            "zsh",
+            "-c",
+            ('source "$HOME/.zshrc" && cd "$HOME/project" && copypath ./notes.txt'),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert capture_file.read_text(encoding="utf-8") == f"{target_file}\n"
+
+
+def test_bin_copypath_uses_pbcopy(tmp_path):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    capture_file = tmp_path / "clipboard.txt"
+    (bin_dir / "pbcopy").write_text(
+        f'#!/bin/sh\ncat > "{capture_file}"\n',
+        encoding="utf-8",
+    )
+    (bin_dir / "pbcopy").chmod(0o755)
+    nested_dir = tmp_path / "project"
+    nested_dir.mkdir()
+    target_file = nested_dir / "notes.txt"
+    target_file.write_text("sample\n", encoding="utf-8")
+
+    env = os.environ.copy()
+    env["PATH"] = f"{bin_dir}:{env['PATH']}"
+
+    subprocess.run(
+        ["sh", str(ROOT_DIR / "bin" / "copypath"), "./notes.txt"],
+        check=True,
+        capture_output=True,
+        text=True,
+        cwd=nested_dir,
+        env=env,
+    )
+
+    assert capture_file.read_text(encoding="utf-8") == f"{target_file}\n"
+
+
+def _write_yazi_bookmarks(home_dir: Path) -> tuple[Path, Path]:
+    by_key_dir = home_dir / "experiments" / "phased"
+    by_tag_dir = home_dir / "notes"
+    by_key_dir.mkdir(parents=True)
+    by_tag_dir.mkdir(parents=True)
+    bookmark_file = home_dir / ".config" / "yazi" / "bookmark"
+    bookmark_file.parent.mkdir(parents=True)
+    bookmark_file.write_text(
+        f"phased\t{by_key_dir}/\t1\nnotes\t{by_tag_dir}/\tn\n",
+        encoding="utf-8",
+    )
+    return by_key_dir, by_tag_dir
+
+
+def test_ug_jumps_to_yazi_bookmark_in_zsh(tmp_path):
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+    by_key_dir, by_tag_dir = _write_yazi_bookmarks(tmp_path)
+
+    result = subprocess.run(
+        [
+            "zsh",
+            "-c",
+            (
+                'source "$HOME/.zshrc"\n'
+                "alias ug1\n"
+                'eval ug1 && print -r -- "$PWD"\n'
+                'ug notes && print -r -- "$PWD"\n'
+                "ug missing || print -r -- failed\n"
+            ),
+        ],
+        capture_output=True,
+        text=True,
+        env=_shell_env(tmp_path),
+    )
+
+    assert result.stdout.splitlines() == [
+        "ug1='ug 1'",
+        str(by_key_dir),
+        str(by_tag_dir),
+        "failed",
+    ]
+
+
+def test_ug_reload_picks_up_new_bookmarks_in_zsh(tmp_path):
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+    _write_yazi_bookmarks(tmp_path)
+    new_dir = tmp_path / "sources"
+    new_dir.mkdir()
+    bookmark_file = tmp_path / ".config" / "yazi" / "bookmark"
+
+    result = subprocess.run(
+        [
+            "zsh",
+            "-c",
+            (
+                'source "$HOME/.zshrc"\n'
+                f"printf 'sources\\t{new_dir}/\\ts\\n' >> '{bookmark_file}'\n"
+                "ug --reload >/dev/null\n"
+                "alias ugs\n"
+            ),
+        ],
+        capture_output=True,
+        text=True,
+        env=_shell_env(tmp_path),
+    )
+
+    assert result.stdout.splitlines() == ["ugs='ug s'"]

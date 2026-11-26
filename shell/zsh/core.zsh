@@ -11,8 +11,8 @@ plugins=(
   zsh-syntax-highlighting
 )
 
-typeset -gU path fpath
-fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
+typeset -gU path PATH fpath
+fpath=("$HOME/.zsh/completions" /opt/homebrew/share/zsh/site-functions $fpath)
 
 ZSH_DISABLE_COMPFIX=true
 ZSH_COMPDUMP=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/.zcompdump-$ZSH_VERSION

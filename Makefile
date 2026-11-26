@@ -1,8 +1,7 @@
 SHELL := /bin/bash
-CHECK_VSC := scripts/check_vscode_shell_integration.py
 
 .PHONY: hist-dry-run hist-clean backup-state fmt fmt-check lint test verify workflow install \
-	check-vscode check-shell help
+	check-shell help
 
 hist-dry-run:
 	uv run poe hist-dry-run
@@ -34,12 +33,9 @@ workflow:
 install:
 	bash install.sh
 
-check-vscode:
-	uv run python $(CHECK_VSC)
-
 check-shell:
-	zsh -n zshrc shell/zsh/*.zsh .zshrc.local.example
-	bash -n bashrc install.sh scripts/*.sh shell/shared/*.sh shell/bash/*.sh .bashrc.local.example
+	zsh -n zshrc zprofile shell/zsh/*.zsh shell/shared/*.sh .zshrc.local.example
+	bash -n install.sh scripts/*.sh
 
 help:
 	@echo "Targets:"
@@ -52,8 +48,7 @@ help:
 	@echo "  test          - Run pytest via uv/poe"
 	@echo "  verify        - Run Python verification via uv/poe"
 	@echo "  workflow      - Run cleaner then tests via uv/poe"
-	@echo "  install       - Symlink zsh files into HOME"
-	@echo "  check-vscode  - Diagnose VS Code shell integration via uv"
+	@echo "  install       - Symlink shell files and repo commands into HOME"
 	@echo "  check-shell   - Run shell syntax checks"
 	@echo ""
 	@echo "Primary Python workflow: uv sync && uv run poe --help"

@@ -32,3 +32,10 @@ cmd = "python scripts/clean_history.py --commands-file scripts/commands_to_remov
 [tasks.workflow]
 help = "Run the history-cleaner workflow and test suite"
 cmd = "bash scripts/run_workflow.sh"
+
+[tasks.ug-list]
+help = "List yazi bookmarks and the ug<key> aliases built from them (run `ug --reload` to apply)"
+shell = """
+file="${YAZI_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/yazi}/bookmark"
+awk -F '\\t' '{ alias = ($3 ~ /^[A-Za-z0-9]+$/) ? "ug" $3 : "-"; printf "%-6s %-20s %s\\n", alias, $1, $2 }' "$file"
+"""
