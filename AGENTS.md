@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- Root: shell config files (`zshrc`, `zprofile`), install helpers (`install.sh`, `setup_zprofile_link.sh`).
+- Root: shell config files (`zshrc`, `zprofile`), install helper (`install.sh`).
 - `scripts/`: utility scripts and tests:
   - `clean_history.py` and `commands_to_remove.txt` for zsh history hygiene.
   - `run_workflow.sh` convenience runner; `test_clean_history.py` and `conftest.py` for tests.
@@ -35,4 +35,4 @@
 ## Security & Configuration Tips
 - Secrets: never commit real `.env`; use `.env.example` for placeholders.
 - History: canonical file is `${XDG_STATE_HOME:-~/.local/state}/zsh/history`; `~/.zsh_history` should symlink to it.
-- Backups: cleaner automatically writes timestamped backups; verify before large refactors.
+- Backups: the cleaner writes timestamped backups to `~/.backups/dotfiles/history/` (`.backups` in the repo is a symlink to `~/.backups/dotfiles`); verify before large refactors.

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Backup zsh history and project .env to a git-ignored folder
-# Location: <repo>/.backups/<timestamp-or-tag>/
+# Back up zsh history and the project .env.
+# Location: ${DOTFILES_BACKUP_DIR:-~/.backups/dotfiles}/snapshots/<timestamp-or-tag>/
+# The repo's .backups symlink points to ${DOTFILES_BACKUP_DIR:-~/.backups/dotfiles}.
 
 usage() {
   cat <<EOF
@@ -40,7 +41,7 @@ done
 
 # Resolve repo root (script lives in scripts/ under root)
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKUPS_DIR="$ROOT_DIR/.backups"
+BACKUPS_DIR="${DOTFILES_BACKUP_DIR:-$HOME/.backups/dotfiles}/snapshots"
 mkdir -p "$BACKUPS_DIR"
 
 # Decide backup subfolder name

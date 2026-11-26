@@ -55,8 +55,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Local backups (history, env)
-.backups/
+# Local backups (history, env); a symlink to ~/.backups/dotfiles
+.backups
 
 # Yazi: plugins and flavors are restored with `ya pkg install`; bookmarks are personal
 # cycle-layout and copy-relative are my own plugins, so they stay in git

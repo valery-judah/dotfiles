@@ -27,7 +27,7 @@ cmd = "python scripts/clean_history.py --commands-file scripts/commands_to_remov
 
 [tasks.hist-clean]
 help = "Clean zsh history"
-cmd = "python scripts/clean_history.py --commands-file scripts/commands_to_remove.txt"
+cmd = "python scripts/clean_history.py --commands-file scripts/commands_to_remove.txt --no-reload"
 
 [tasks.workflow]
 help = "Run the history-cleaner workflow and test suite"

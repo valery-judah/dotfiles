@@ -1,6 +1,6 @@
 # Dotfiles runbook
 
-Step-by-step instructions for setting up, using, and changing this repo. For an overview of the layout, see the [README](../README.md).
+Step-by-step instructions for setting up, using, and changing this repo. For an overview of the layout, see the [README](../README.md). For a short list of the most used commands, type `h` in the terminal or read the [cheat sheet](cheatsheet.md).
 
 Contents:
 
@@ -20,7 +20,7 @@ Contents:
 2. Install the zsh theme and plugins into `~/.oh-my-zsh/custom`: powerlevel10k, zsh-completions, fzf-tab, zsh-autosuggestions, zsh-syntax-highlighting, zsh-history-substring-search.
 3. Clone this repo, `cd` into it, and run `uv sync` to create the Python environment.
 4. Copy the examples you need: `cp .env.example .env`, and optionally `cp .zshrc.local.example ~/.zshrc.local`.
-5. Review and run `./install.sh` (or `make install`). It symlinks `zshrc` and `zprofile` into `$HOME`, links `yazi/` to `~/.config/yazi`, installs yazi plugins with `ya pkg install`, and links `bin/` commands into `~/.local/bin`. Existing files are moved to `~/.dotfiles_backup_<timestamp>/` first.
+5. Review and run `./install.sh` (or `make install`). It symlinks `zshrc` and `zprofile` into `$HOME`, links `yazi/` to `~/.config/yazi`, installs yazi plugins with `ya pkg install`, and links `bin/` commands into `~/.local/bin`, and links the repo's `.backups` to `~/.backups/dotfiles`. Existing files are moved to `~/.dotfiles_backup_<timestamp>/` first.
 6. Start a new login shell: `exec zsh -l`.
 
 Running `./install.sh` again is safe: links that are already correct are left alone.
@@ -33,6 +33,7 @@ The config is for zsh only. Coding agents that run commands in bash get PATH fro
 
 | Command | What it does |
 | --- | --- |
+| `h` / `h <text>` / Ctrl+G | Search the [cheat sheet](cheatsheet.md) with fzf; Enter puts the chosen command on the prompt. Ctrl+G uses the text on the prompt as the search text. `h --edit` opens the cheat sheet |
 | `y` / `y <path>` | Open yazi in the current folder (or `<path>`); when you quit, the shell moves to the folder yazi was in |
 | `ug1`, `ug <key>`, `ug` | Jump to a yazi bookmark (see [below](#jump-to-yazi-bookmarks-from-the-shell-ug)) |
 | `mkcd <dir>` | Create a folder and `cd` into it |
@@ -44,9 +45,9 @@ The config is for zsh only. Coding agents that run commands in bash get PATH fro
 | `gc` | Stage everything and commit with a message (`ga . && gcam`) |
 | `zshconfig` | Open `~/.zshrc` in vim |
 
-`copypath` and `zip-here` are scripts in `bin/` and work from any program. The rest are shell functions and aliases defined in `shell/shared/helpers.sh`, `shell/zsh/aliases.zsh`, and `shell/zsh/python.zsh`.
+`copypath` and `zip-here` are scripts in `bin/` and work from any program. The rest are shell functions and aliases defined in `shell/shared/helpers.sh`, `shell/zsh/help.zsh`, `shell/zsh/aliases.zsh`, and `shell/zsh/python.zsh`.
 
-To add a new command, put a script in `bin/` and run `./install.sh` to link it, or add a function to `shell/shared/helpers.sh` if it has to change the current shell (for example, to `cd`). Add a test to `scripts/test_shell_configs.py`.
+To add a new command, put a script in `bin/` and run `./install.sh` to link it, or add a function to `shell/shared/helpers.sh` if it has to change the current shell (for example, to `cd`). Add a test to `scripts/test_shell_configs.py`, and a row to `docs/cheatsheet.md` if you'll use it often.
 
 ## yazi file manager
 
@@ -125,13 +126,23 @@ If the new config breaks your shell, open a terminal with a clean config to fix 
 
 ## Clean and back up zsh history
 
-The history file is `~/.local/state/zsh/history`. The cleaner removes commands listed in `scripts/commands_to_remove.txt` (one pattern per line, `*` allowed) and normalizes whitespace.
+The history file is `~/.local/state/zsh/history`. The cleaner removes commands listed in `scripts/commands_to_remove.txt` (one pattern per line, `*` allowed), drops very short commands, normalizes whitespace, and keeps only the most recent copy of repeated commands.
 
-1. Preview the changes: `uv run poe hist-dry-run`.
-2. Apply them: `uv run poe hist-clean`. It writes a backup next to the history file first (`history_<timestamp>.bak`).
-3. To also run the tests afterwards: `uv run poe workflow`.
+Backups are kept outside the repo, in `~/.backups/dotfiles/` (set `DOTFILES_BACKUP_DIR` to use another folder). The repo's `.backups` is a symlink to that folder, created by `./install.sh`, so you can open the backups from the repo. The folder holds:
 
-To back up the history and `.env` into the repo's ignored `.backups/` folder: `make backup-state`, or `make backup-state TAG=before-cleanup` to name the folder.
+- `history/history_<timestamp>.bak`: a copy of the history file, written by `hist-clean` before each change.
+- `snapshots/<timestamp-or-tag>/`: the history file and `.env`, written by `make backup-state`.
+
+To clean the history:
+
+1. Preview the changes: `uv run poe hist-dry-run`. It writes nothing, not even a backup.
+2. Apply them: `uv run poe hist-clean`.
+3. Load the cleaned history in open terminals: `exec zsh`, or open a new terminal. Terminals that stay open keep the old entries in memory until then.
+4. To also run the tests afterwards: `uv run poe workflow`.
+
+To undo a cleanup, copy a backup over the history file: `cp ~/.backups/dotfiles/history/history_<timestamp>.bak ~/.local/state/zsh/history`.
+
+To take a snapshot of the history and `.env`: `make backup-state`, or `make backup-state TAG=before-cleanup` to name the folder.
 
 ## Measure shell start time
 

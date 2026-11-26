@@ -1,11 +1,33 @@
 import os
 from unittest.mock import patch
 
-from clean_history import clean_zsh_history
+from clean_history import _detect_history_file, clean_zsh_history
 
 
-def test_cleaning_logic(mock_home_dir, history_file, commands_file):
+def test_dry_run_writes_nothing(temp_dir, history_file, commands_file):
+    """A dry run leaves the history file alone and writes no backup."""
+    with open(history_file) as f:
+        before = f.read()
+    backup_dir = os.path.join(temp_dir, "backups")
+
+    clean_zsh_history(
+        history_file=history_file,
+        commands_file=commands_file,
+        reload_shell=False,
+        dry_run=True,
+        backup_dir=backup_dir,
+    )
+
+    with open(history_file) as f:
+        assert f.read() == before
+    assert not os.path.exists(backup_dir)
+
+
+def test_cleaning_logic(monkeypatch, mock_home_dir, history_file, commands_file):
     """Test the core logic of the zsh history cleaning script."""
+    monkeypatch.delenv("DOTFILES_BACKUP_DIR", raising=False)
+    monkeypatch.delenv("HISTFILE", raising=False)
+    monkeypatch.delenv("XDG_STATE_HOME", raising=False)
     with patch("os.path.expanduser") as mock_expanduser:
         # Point the home directory to our mock directory
         mock_expanduser.return_value = mock_home_dir
@@ -39,9 +61,24 @@ def test_cleaning_logic(mock_home_dir, history_file, commands_file):
             assert ": 1629882012:0;git commit -m 'Initial commit'\n" not in lines
             assert ": 1629882014:0;code .\n" not in lines
 
-            # Check that a backup file was created
-            backups = [f for f in os.listdir(mock_home_dir) if f.endswith(".bak")]
+            # Check that a backup file was created in ~/.backups/dotfiles/history
+            backup_dir = os.path.join(mock_home_dir, ".backups", "dotfiles", "history")
+            backups = [f for f in os.listdir(backup_dir) if f.endswith(".bak")]
             assert len(backups) == 1
         finally:
             # Restore CWD
             os.chdir(original_cwd)
+
+
+def test_detect_prefers_xdg_history(monkeypatch, temp_dir):
+    """The XDG history file wins over an old ~/.zsh_history."""
+    monkeypatch.delenv("HISTFILE", raising=False)
+    monkeypatch.setenv("XDG_STATE_HOME", os.path.join(temp_dir, "state"))
+    xdg_history = os.path.join(temp_dir, "state", "zsh", "history")
+    os.makedirs(os.path.dirname(xdg_history))
+    for path in (xdg_history, os.path.join(temp_dir, ".zsh_history")):
+        with open(path, "w") as f:
+            f.write(": 1:0;echo hi\n")
+
+    with patch("os.path.expanduser", return_value=temp_dir):
+        assert _detect_history_file() == xdg_history

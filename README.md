@@ -2,7 +2,7 @@
 
 zsh config with a thin `zshrc` entrypoint, small modules, XDG-friendly history, and repo-local `.env` loading.
 
-For step-by-step instructions (setup, commands, yazi, Python with uv, changing the config, history cleanup, and troubleshooting), see the [runbook](docs/runbook.md).
+For step-by-step instructions (setup, commands, yazi, Python with uv, changing the config, history cleanup, and troubleshooting), see the [runbook](docs/runbook.md). For a short list of the most used commands, type `h` in the terminal or read the [cheat sheet](docs/cheatsheet.md).
 
 ## Quick Start
 
@@ -54,7 +54,7 @@ uv run poe workflow
 - `shell/shared/`: PATH, Homebrew, `.env`, and helper functions, written in plain sh syntax where possible.
 - `shell/zsh/`: zsh-only bootstrap, oh-my-zsh, history, prompt, and shell options.
 - `yazi/`: yazi config, plugins, and bookmarks; linked to `~/.config/yazi` by `install.sh`.
-- `docs/`: the [runbook](docs/runbook.md) and other notes.
+- `docs/`: the [runbook](docs/runbook.md), the [cheat sheet](docs/cheatsheet.md) that `h` searches, and [research on terminal help tools](docs/terminal-help-tools.md).
 - `.zshrc.local.example`: template for personal aliases and other machine-specific overrides.
 
 ## Local Overrides
@@ -80,6 +80,16 @@ uv run poe workflow
 - Repo commands installed into `~/.local/bin` include `copypath`
 
 ## Commands
+
+### `h`
+
+Searches the [cheat sheet](docs/cheatsheet.md) with fzf. Enter puts the chosen command on the prompt so you can edit and run it; key presses are only shown. For other tools that do this and why `h` works this way, see [terminal-help-tools.md](docs/terminal-help-tools.md).
+
+- `h`: search all rows
+- Ctrl+G at the prompt: the same search, using the text you typed as the search text; the chosen command replaces it
+- `h <text>`: start the search with `<text>`, e.g. `h uv`
+- `h --edit`: open the cheat sheet in the editor
+- `h --list`: print the rows without fzf
 
 ### `copypath`
 
@@ -120,8 +130,8 @@ Jumps to yazi bookmarks from the shell. Full steps and troubleshooting: [runbook
 ## Scripts And Make Targets
 
 - `make hist-dry-run`: preview zsh history cleanup through `uv run poe`
-- `make hist-clean`: clean zsh history through `uv run poe`
-- `make backup-state`: copy zsh history and `.env` into `.backups/`
+- `make hist-clean`: clean zsh history through `uv run poe`; backups go to `~/.backups/dotfiles/history/`
+- `make backup-state`: copy zsh history and `.env` into `~/.backups/dotfiles/snapshots/` (the repo's `.backups` links there)
 - `make fmt`: format Python files
 - `make fmt-check`: check Python formatting
 - `make lint`: run Python lint checks
@@ -129,7 +139,7 @@ Jumps to yazi bookmarks from the shell. Full steps and troubleshooting: [runbook
 - `make verify`: run formatting, lint, and tests through `uv run poe`
 - `make check-shell`: run syntax checks for tracked shell entrypoints and modules
 - `make workflow`: run the history cleaner and test suite through `uv run poe`
-- `make install`: symlink `zshrc`, `zprofile`, `yazi/`, and repo `bin/` commands into `$HOME`
+- `make install`: symlink `zshrc`, `zprofile`, `yazi/`, and repo `bin/` commands into `$HOME`, and link `.backups` to `~/.backups/dotfiles`
 
 ## Notes
 

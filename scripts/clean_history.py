@@ -13,8 +13,8 @@ def _detect_history_file(explicit: Optional[str] = None) -> str:
     Priority:
     1) Explicit argument
     2) $HISTFILE if set and exists
-    3) ~/.zsh_history if exists
-    4) ${XDG_STATE_HOME:-~/.local/state}/zsh/history if exists
+    3) ${XDG_STATE_HOME:-~/.local/state}/zsh/history if exists (the file this config uses)
+    4) ~/.zsh_history if exists
     5) ~/.zhistory as last resort
     """
     if explicit:
@@ -26,12 +26,12 @@ def _detect_history_file(explicit: Optional[str] = None) -> str:
 
     home = os.path.expanduser("~")
     candidates = [
-        os.path.join(home, ".zsh_history"),
         os.path.join(
             os.environ.get("XDG_STATE_HOME", os.path.join(home, ".local", "state")),
             "zsh",
             "history",
         ),
+        os.path.join(home, ".zsh_history"),
         os.path.join(home, ".zhistory"),
     ]
     for p in candidates:
@@ -39,6 +39,14 @@ def _detect_history_file(explicit: Optional[str] = None) -> str:
             return p
     # Default to ~/.zsh_history even if it doesn't exist (caller will handle)
     return os.path.join(home, ".zsh_history")
+
+
+def _default_backup_dir() -> str:
+    """Folder for history backups: $DOTFILES_BACKUP_DIR/history, default ~/.backups/dotfiles."""
+    root = os.environ.get("DOTFILES_BACKUP_DIR") or os.path.join(
+        os.path.expanduser("~"), ".backups", "dotfiles"
+    )
+    return os.path.join(root, "history")
 
 
 def _load_patterns(commands_file: Optional[str]) -> Tuple[Set[str], List[str]]:
@@ -92,6 +100,7 @@ def clean_zsh_history(
     commands_file: Optional[str] = None,
     reload_shell: bool = True,
     dry_run: bool = False,
+    backup_dir: Optional[str] = None,
 ):
     """
     Clean zsh history by:
@@ -106,12 +115,6 @@ def clean_zsh_history(
         return
 
     exact, prefixes = _load_patterns(commands_file)
-
-    # Backup
-    timestamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
-    backup_file = f"{hist_path}_{timestamp}.bak"
-    shutil.copy2(hist_path, backup_file)
-    print(f"Backed up history file to {backup_file}")
 
     # Read history
     try:
@@ -172,6 +175,14 @@ def clean_zsh_history(
         print("No changes written.")
         return
 
+    # Back up before writing. A dry run changes nothing, so it needs no backup.
+    timestamp = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+    backup_dir = backup_dir or _default_backup_dir()
+    os.makedirs(backup_dir, exist_ok=True)
+    backup_file = os.path.join(backup_dir, f"history_{timestamp}.bak")
+    shutil.copy2(hist_path, backup_file)
+    print(f"Backed up history file to {backup_file}")
+
     # Write back atomically-ish
     tmp_path = f"{hist_path}.tmp.{timestamp}"
     with open(tmp_path, "w", encoding="utf-8") as f:
@@ -183,6 +194,7 @@ def clean_zsh_history(
         pass
 
     print(f"Zsh history cleaned successfully. Kept {kept}, removed {removed}.")
+    print("Run 'exec zsh' in open terminals to load the cleaned history.")
 
     if reload_shell:
         try:
@@ -207,6 +219,12 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--dry-run", dest="dry_run", action="store_true", help="Show changes without writing"
     )
+    p.add_argument(
+        "--backup-dir",
+        dest="backup_dir",
+        help="Folder for the backup (default: $DOTFILES_BACKUP_DIR/history or "
+        "~/.backups/dotfiles/history)",
+    )
     return p
 
 
@@ -217,4 +235,5 @@ if __name__ == "__main__":
         commands_file=args.commands_file,
         reload_shell=args.reload_shell,
         dry_run=args.dry_run,
+        backup_dir=args.backup_dir,
     )

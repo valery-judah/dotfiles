@@ -6,6 +6,7 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="$HOME/.dotfiles_backup_$(date +%Y%m%d%H%M%S)"
 DOTFILES_TO_LINK=(zshrc zprofile)
 BIN_DIR="$HOME/.local/bin"
+BACKUP_ROOT="${DOTFILES_BACKUP_DIR:-$HOME/.backups/dotfiles}"
 
 info() {
   echo "[INFO] $1"
@@ -66,6 +67,10 @@ link_file "$DOTFILES_DIR/yazi" "$HOME/.config/yazi"
 if command -v ya >/dev/null 2>&1; then
   ya pkg install
 fi
+
+info "Linking .backups in the repo to $BACKUP_ROOT..."
+mkdir -p "$BACKUP_ROOT"
+link_file "$BACKUP_ROOT" "$DOTFILES_DIR/.backups"
 
 info "Installing repo commands into $BIN_DIR..."
 mkdir -p "$BIN_DIR"

@@ -41,7 +41,7 @@ help:
 	@echo "Targets:"
 	@echo "  hist-dry-run  - Preview history cleaning via uv/poe"
 	@echo "  hist-clean    - Clean and reload zsh history via uv/poe"
-	@echo "  backup-state  - Backup zsh history and .env (TAG=optional)"
+	@echo "  backup-state  - Backup zsh history and .env to ~/.backups/dotfiles (TAG=optional)"
 	@echo "  fmt           - Format Python files via uv/poe"
 	@echo "  fmt-check     - Check Python formatting via uv/poe"
 	@echo "  lint          - Run Python lint checks via uv/poe"

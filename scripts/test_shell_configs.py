@@ -261,3 +261,67 @@ def test_ug_reload_picks_up_new_bookmarks_in_zsh(tmp_path):
     )
 
     assert result.stdout.splitlines() == ["ugs='ug s'"]
+
+
+def test_h_lists_cheat_sheet_rows_in_zsh(tmp_path):
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+
+    result = subprocess.run(
+        ["zsh", "-c", 'source "$HOME/.zshrc"\nh --list\n'],
+        capture_output=True,
+        text=True,
+        env=_shell_env(tmp_path),
+    )
+
+    lines = result.stdout.splitlines()
+    assert any(line.startswith("shell      ug --reload ") for line in lines)
+    assert any(line.startswith("yazi keys  u a ") for line in lines)
+    assert any("2>&1 | grep real" in line for line in lines)
+    assert not any(line.split()[1:2] in (["Command"], ["Key"], ["---"]) for line in lines)
+
+
+def test_h_puts_chosen_command_on_the_prompt_in_zsh(tmp_path):
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    # A fake fzf that picks the first row containing $FAKE_FZF_PICK.
+    (bin_dir / "fzf").write_text(
+        '#!/bin/sh\ngrep -F -- "$FAKE_FZF_PICK" | head -n 1\n', encoding="utf-8"
+    )
+    (bin_dir / "fzf").chmod(0o755)
+    env = _shell_env(tmp_path)
+    env["PATH"] = f"{bin_dir}:{env['PATH']}"
+
+    def pick(text: str) -> str:
+        env["FAKE_FZF_PICK"] = text
+        result = subprocess.run(
+            [
+                "zsh",
+                "-c",
+                (
+                    f'source "$HOME/.zshrc"\npath=("{bin_dir}" $path)\n'
+                    'h\nread -z line && print -r -- "pushed: $line"\n'
+                ),
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        return result.stdout.strip()
+
+    assert pick("Rebuild the ug") == "pushed: ug --reload"
+    # Key presses are only shown; nothing goes on the prompt.
+    assert pick("Add a bookmark").startswith("yazi keys  u a ")
+
+
+def test_ctrl_g_opens_h_in_interactive_zsh(tmp_path):
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+
+    result = subprocess.run(
+        ["zsh", "-i", "-c", 'bindkey "^G"; bindkey -M viins "^G"'],
+        capture_output=True,
+        text=True,
+        env=_shell_env(tmp_path),
+    )
+
+    assert result.stdout.splitlines() == ['"^G" _h_widget', '"^G" _h_widget']
