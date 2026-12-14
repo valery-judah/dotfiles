@@ -10,9 +10,17 @@ def _shell_env(home_dir: Path) -> dict[str, str]:
     env = os.environ.copy()
     env["HOME"] = str(home_dir)
     env["TERM_PROGRAM"] = ""
-    env.pop("DOTFILES_ROOT", None)
-    env.pop("VSCODE_SHELL_INTEGRATION", None)
-    env.pop("ZDOTDIR", None)
+    # Drop variables that point outside the fake HOME; CI runners set XDG_CONFIG_HOME.
+    for name in (
+        "DOTFILES_ROOT",
+        "VSCODE_SHELL_INTEGRATION",
+        "ZDOTDIR",
+        "XDG_CONFIG_HOME",
+        "XDG_STATE_HOME",
+        "XDG_CACHE_HOME",
+        "YAZI_CONFIG_HOME",
+    ):
+        env.pop(name, None)
     return env
 
 
