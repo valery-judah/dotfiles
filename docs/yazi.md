@@ -10,7 +10,8 @@ Contents:
 4. [Shell and quitting](#shell-and-quitting)
 5. [Setup](#setup)
 6. [Search details](#search-details)
-7. [Ideas](#ideas)
+7. [Troubleshooting](#troubleshooting)
+8. [Ideas](#ideas)
 
 ## Moving around
 
@@ -35,13 +36,13 @@ Contents:
 | `g Space` | type a path to jump to |
 | `gf` | follow the symlink under the cursor |
 | `z` | jump to a file or directory with fzf |
-| `Z` | jump to a directory with zoxide |
+| `Z` | jump to a directory with zoxide (it offers folders you visited in yazi before) |
 
 For your own `g` + key shortcuts, see [Folder shortcuts without a plugin](#folder-shortcuts-without-a-plugin). For places that change often, use bookmarks.
 
 ### Bookmarks
 
-Bookmarks come from the [yamb.yazi](https://github.com/h-hg/yamb.yazi) plugin (*this repo*). Each bookmark has a tag (its name), a path and a one-character key. They are saved in `~/.config/yazi/bookmark`, one per line, and survive restarts.
+Bookmarks come from the [yamb.yazi](https://github.com/h-hg/yamb.yazi) plugin (*this repo*). Each bookmark has a tag (its name), a path and a one-character key. They are saved in the file `bookmark` in yazi's config folder (`~/.config/yazi`, or `$YAZI_CONFIG_HOME` or `$XDG_CONFIG_HOME/yazi` when set), one per line, and survive restarts.
 
 | Key | Action |
 | --- | --- |
@@ -59,11 +60,17 @@ How yamb is set up here (`ya pkg add h-hg/yamb` added it to `yazi/package.toml`)
 
 ```lua
 -- yazi/init.lua
+local config_dir = os.getenv("YAZI_CONFIG_HOME")
+	or ((os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/yazi")
+
 require("yamb"):setup {
+	path = config_dir .. "/bookmark",
 	jump_notify = true,
 	cli = "fzf",
 }
 ```
+
+yamb's own default is always `~/.config/yazi/bookmark`. The `path` line keeps the file in the folder yazi actually reads its config from, which is also where `ug` looks; without it, bookmarks were lost when `XDG_CONFIG_HOME` pointed elsewhere.
 
 ```toml
 # yazi/keymap.toml (one entry per key; the others follow the same pattern)
@@ -241,6 +248,15 @@ The field shown next to each name is the line mode. Only one field is shown at a
 
 When you type a path (for example after `g Space`), `Tab` accepts the selected completion.
 
+### Previews
+
+Yazi previews text and code itself. For other files it runs external tools, all in the `Brewfile`: `poppler` (PDF), `ffmpeg` (video), `imagemagick` (HEIC, JPEG XL, fonts), `resvg` (SVG), `jq` (JSON) and `sevenzip` (archive contents). `ya env` lists which ones yazi finds.
+
+How images look depends on the terminal:
+
+- Ghostty, kitty, WezTerm and iTerm2 show real images.
+- macOS Terminal.app can't show images. With `chafa` installed, yazi draws them with text characters instead; without it, image, PDF and video previews stay empty.
+
 ### Column layout
 
 The three columns are the parent directory (left), the current directory (middle) and the preview (right). Setup: [Column widths](#column-widths).
@@ -282,7 +298,7 @@ Placeholders in the command are replaced with paths in quotes:
 | `%s1` | the first of them |
 | `%h` | the file under the cursor |
 | `%d` | the directory of each selected file |
-| `%y` | the yanked files (`y` or `x`) |
+| `%y` | the yanked files (`y` or `x`); experimental in yazi 26.9 |
 | `%%` | a literal `%` |
 
 | Example | What it does |
@@ -371,12 +387,12 @@ To change the widths while yazi runs, two plugins are bound in `keymap.toml`:
 
 ### Configuration in this repo
 
-Tested with yazi 26.9.1 from Homebrew; toggle-pane needs 26.8.15 or newer. `~/.config/yazi` is a symlink to the repo's `yazi/` folder, so yazi reads and writes the files in the repo.
+Tested with yazi 26.9.1 from Homebrew; toggle-pane needs 26.8.15 or newer. `~/.config/yazi` (or `$YAZI_CONFIG_HOME`, or `$XDG_CONFIG_HOME/yazi`) is a symlink to the repo's `yazi/` folder, so yazi reads and writes the files in the repo.
 
 | File in `yazi/` | What it holds | In git |
 | --- | --- | --- |
 | `keymap.toml` | custom keys: bookmarks (`u` + key), column layout (`T`, `\` + key), relative paths (`cr`, `cR`), compress (`C`) | yes |
-| `init.lua` | plugin setup: `require("yamb"):setup` | yes |
+| `init.lua` | plugin setup: yamb (bookmark file in the config folder) and zoxide (remember the folders visited in yazi, for `Z`) | yes |
 | `package.toml` | installed plugins (yamb, toggle-pane, ouch) and flavors (flexoki-dark) with pinned versions, written by `ya pkg add` | yes |
 | `theme.toml` | picks the `flexoki-dark` flavor | yes |
 | `bookmark` | the bookmarks, one per line: tag, path, key, separated by tabs | no (per computer) |
@@ -388,8 +404,9 @@ Tested with yazi 26.9.1 from Homebrew; toggle-pane needs 26.8.15 or newer. `~/.c
 - The ignored paths are listed in `.gitignore`.
 - The `y` shell function is in `shell/shared/helpers.sh`, and `zshrc` loads it.
 - The script `zip-here` is in `bin/`. `install.sh` links the scripts in `bin/` into `~/.local/bin`, which is on `PATH`.
-- On a new computer, `install.sh` creates the `~/.config/yazi` symlink and runs `ya pkg install`, which downloads the plugins and flavors listed in `package.toml`. To update them, run `ya pkg upgrade` and commit the new pins in `package.toml`.
-- The tools yazi uses (`fzf`, `fd`, `ripgrep`, `zoxide`, `ouch`, `sevenzip`, `jq`, `poppler`) are in the `Brewfile`.
+- On a new computer, `install.sh` creates the config symlink and runs `ya pkg install`, which downloads the plugins and flavors listed in `package.toml`. To update them, run `ya pkg upgrade` and commit the new pins in `package.toml`.
+- The tools yazi uses are in the `Brewfile`: `fzf`, `fd`, `ripgrep`, `zoxide`, `ouch`, `sevenzip`, and the preview tools (see [Previews](#previews)).
+- `scripts/test_yazi_config.py` starts the real yazi with this config in a pseudo-terminal and presses keys: `c r` / `c R`, `T`, `\ p`, bookmarks saved where `ug` reads them, `C`, and the cwd file `y` uses. It fails on any error in yazi's log. Run it with `uv run poe test` after updating yazi or the plugins; it is skipped when yazi isn't installed.
 - All keys that aren't in `keymap.toml` are yazi's defaults. The full list is in `yazi-config/preset/keymap-default.toml` in the yazi source, or press `~` (or `F1`) inside yazi.
 
 ## Search details
@@ -429,9 +446,18 @@ Press `z`. fzf lists all files and directories under the current directory, and 
 
 Yazi's `S` lists files only. To see the lines that match, run ripgrep from yazi's shell prompt: press `:` and type `rg -n 'text' | less`. The output opens in `less`, and `q` returns to yazi.
 
+## Troubleshooting
+
+- **What yazi sees:** `ya env` prints the config files it reads, the detected terminal, which preview tools and clipboard commands it finds, and its version. Run it in a terminal; it needs one.
+- **A plugin key does nothing, or `q` asks "There are unfinished tasks, quit anyway?":** a plugin failed. Failed plugin runs stay in the task list (`w` shows them), so quitting asks first. Plugin errors are written to the log: start yazi with `YAZI_LOG=debug yazi`, repeat the key, and read `~/.local/state/yazi/yazi.log`. After a yazi upgrade, `uv run poe test` checks the repo's plugins.
+- **`Z` shows nothing:** zoxide only knows folders you visited in yazi (or in a shell with `zoxide init`). Browse a few folders first.
+- **No image previews:** see [Previews](#previews); in Terminal.app, install `chafa`.
+- **Bookmarks from yazi aren't seen by `ug` (or the other way round):** both use the `bookmark` file in yazi's config folder. Check that `YAZI_CONFIG_HOME` or `XDG_CONFIG_HOME` are the same in the shell and in yazi.
+
 ## Ideas
 
 Not set up yet:
 
 - A plugin that combines ripgrep and fzf, showing matching lines with a preview. Candidates are listed in [awesome-yazi](https://github.com/AnirudhG07/awesome-yazi).
 - `g` + key shortcuts for a few fixed places (see [Folder shortcuts without a plugin](#folder-shortcuts-without-a-plugin)).
+- `zoxide init zsh` in the shell, so `Z` in yazi (and `z` in the shell) also know the folders visited with `cd`. It costs a few milliseconds per shell start; cache its output instead of running `eval "$(zoxide init zsh)"` each time.

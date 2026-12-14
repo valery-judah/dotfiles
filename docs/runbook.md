@@ -87,6 +87,9 @@ What yazi needs on the system:
 - yazi 26.8.15 or newer (toggle-pane requires it); `brew install yazi` gives a current version.
 - `fzf` for the bookmark search (`u G`, `u D`), and `ouch` for `C`. Both are in the `Brewfile`.
 - On Linux, a clipboard tool for `c r` / `c R`: `wl-clipboard` on Wayland, or `xclip` or `xsel` on X11.
+- For previews of PDFs, videos and images: the preview tools in the `Brewfile`, and in macOS Terminal.app also `chafa` (it can't show real images). See [Previews](yazi.md#previews).
+
+To see what yazi finds (config files, terminal, preview tools, clipboard), run `ya env`. `scripts/test_yazi_config.py` runs the real yazi with this config and checks the repo's keys and plugins; run `uv run poe test` after upgrading yazi or its plugins.
 
 ## Jump to yazi bookmarks from the shell (`ug`)
 
@@ -188,5 +191,6 @@ Most of the remaining time is oh-my-zsh and its plugins (about 50 ms). Avoid add
 - **`gitstatus failed to initialize` when running `zsh -i -c ...` from a script:** powerlevel10k's git status helper needs a real terminal. It's harmless in scripts and doesn't appear in normal terminals.
 - **`python: command not found` or a "no such file" error from `~/.pyenv/shims`:** the terminal was opened before pyenv was removed. Run `exec zsh`.
 - **`ug: no bookmark file at ...`:** no bookmark has been saved yet, or `YAZI_CONFIG_HOME` points somewhere else. Add one with `u a` in yazi.
+- **A yazi key from this repo does nothing, or `q` in yazi asks about unfinished tasks:** a plugin failed; see [yazi troubleshooting](yazi.md#troubleshooting).
 - **`ug: no bookmark with key or tag "x"`:** run `uv run poe ug-list` to see the current keys and tags.
 - **`ug1: command not found` right after adding a bookmark:** run `ug --reload`, or open a new shell.

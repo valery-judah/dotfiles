@@ -7,13 +7,20 @@ brew "yazi"      # file manager (config in yazi/)
 brew "ouch"      # yazi: compress with C (ouch.yazi)
 brew "zip"       # zip-here
 
-# yazi previews and search (optional but recommended)
-brew "fd"
-brew "zoxide"    # yazi: Z jumps to a frequent directory
-brew "ripgrep"
-brew "jq"
-brew "poppler"
-brew "sevenzip"
+# yazi search, jumps and archives
+brew "fd"        # s: search file names
+brew "ripgrep"   # S: search file contents
+brew "zoxide"    # Z: jump to a folder you visited before
+brew "sevenzip"  # o on an archive: extract it, and preview its contents
+
+# yazi previews (optional; check what yazi finds with `ya env`)
+brew "jq"            # JSON
+brew "poppler"       # PDF
+brew "ffmpeg"        # video thumbnails (large: remove this line if you don't need them)
+brew "imagemagick"   # HEIC, JPEG XL, fonts
+brew "resvg"         # SVG
+brew "chafa"         # images as text characters, for terminals without image support,
+                     # such as macOS Terminal.app; not needed in Ghostty, kitty, WezTerm or iTerm2
 
 # Nerd Font for powerlevel10k and yazi icons; set it as the terminal font
 cask "font-meslo-lg-nerd-font" if OS.mac?
