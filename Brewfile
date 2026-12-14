@@ -1,11 +1,12 @@
-# Tools this config uses. Install with: brew bundle --file=Brewfile
+# Tools this config uses. ./install.sh installs them with `brew bundle`, and its check
+# (./install.sh --check) reports any that are missing.
 # Works with Homebrew on macOS and on Linux; casks (fonts) are macOS only.
 
 brew "uv"        # Python versions, venvs and tools
 brew "fzf"       # fuzzy finder: ug, h, fzf-tab, yazi bookmarks
 brew "yazi"      # file manager (config in yazi/)
 brew "ouch"      # yazi: compress with C (ouch.yazi)
-brew "zip"       # zip-here
+brew "zip" if OS.linux?  # zip-here; macOS has zip
 
 # yazi search, jumps and archives
 brew "fd"        # s: search file names

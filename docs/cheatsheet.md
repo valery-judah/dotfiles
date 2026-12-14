@@ -31,7 +31,10 @@ To add a line, add a row to a table below: one command per row. Write a `|` insi
 | Key | What it does |
 | --- | --- |
 | `Ctrl+G` | Search this cheat sheet; the text on the prompt becomes the search text |
-| `Ctrl+R` | Search the shell history |
+| `Ctrl+R` | Search the shell history with fzf |
+| `Ctrl+T` | Pick files below this folder with fzf and put them on the prompt |
+| `Alt+C` | Pick a folder below this one with fzf and go there |
+| `Up` / `Down` | Go through past commands that contain what you typed |
 
 ## yazi keys
 
@@ -77,6 +80,8 @@ To add a line, add a row to a table below: one command per row. Write a `|` insi
 | `exec zsh` | Reload the shell config in this terminal |
 | `make check-shell` | Check the shell files for syntax errors |
 | `uv run poe verify` | Run formatting, lint, and tests |
-| `./install.sh` | Link the config files into `$HOME` again |
+| `./install.sh` | Set up or repair this computer: tools, zsh plugins, links, yazi plugins, then a check |
+| `./install.sh --check` | Check what's set up and what's missing, changing nothing |
+| `./install.sh --update` | Update the tools, oh-my-zsh, the zsh plugins and yazi's plugins |
 | `zsh -f` | Start zsh with no config, to fix a broken config |
 | `for i in 1 2 3; do /usr/bin/time -p zsh -l -i -c exit 2>&1 \| grep real; done` | Measure shell start time |

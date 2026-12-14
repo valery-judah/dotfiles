@@ -404,7 +404,7 @@ Tested with yazi 26.9.1 from Homebrew; toggle-pane needs 26.8.15 or newer. `~/.c
 - The ignored paths are listed in `.gitignore`.
 - The `y` shell function is in `shell/shared/helpers.sh`, and `zshrc` loads it.
 - The script `zip-here` is in `bin/`. `install.sh` links the scripts in `bin/` into `~/.local/bin`, which is on `PATH`.
-- On a new computer, `install.sh` creates the config symlink and runs `ya pkg install`, which downloads the plugins and flavors listed in `package.toml`. To update them, run `ya pkg upgrade` and commit the new pins in `package.toml`.
+- On a new computer, `install.sh` creates the config symlink and runs `ya pkg install`, which downloads the plugins and flavors listed in `package.toml`. To update them, run `ya pkg upgrade` (or `./install.sh --update`, which updates the other tools too) and commit the new pins in `package.toml`.
 - The tools yazi uses are in the `Brewfile`: `fzf`, `fd`, `ripgrep`, `zoxide`, `ouch`, `sevenzip`, and the preview tools (see [Previews](#previews)).
 - `scripts/test_yazi_config.py` starts the real yazi with this config in a pseudo-terminal and presses keys: `c r` / `c R`, `T`, `\ p`, bookmarks saved where `ug` reads them, `C`, and the cwd file `y` uses. It also fails when a plugin logs an error, which yazi otherwise only writes to its log. Run it with `uv run poe test` after updating yazi or the plugins; it is skipped when yazi isn't installed.
 - All keys that aren't in `keymap.toml` are yazi's defaults. The full list is in `yazi-config/preset/keymap-default.toml` in the yazi source, or press `~` (or `F1`) inside yazi.

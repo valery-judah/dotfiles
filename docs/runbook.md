@@ -5,40 +5,63 @@ Step-by-step instructions for setting up, using, and changing this repo. For an 
 Contents:
 
 1. [Set up a new computer](#set-up-a-new-computer)
-2. [Shell commands and aliases](#shell-commands-and-aliases)
-3. [yazi file manager](#yazi-file-manager)
-4. [Jump to yazi bookmarks from the shell (`ug`)](#jump-to-yazi-bookmarks-from-the-shell-ug)
-5. [Python with uv](#python-with-uv)
-6. [Change the shell config](#change-the-shell-config)
-7. [Clean and back up zsh history](#clean-and-back-up-zsh-history)
-8. [Measure shell start time](#measure-shell-start-time)
-9. [Troubleshooting](#troubleshooting)
+2. [Check and update the setup](#check-and-update-the-setup)
+3. [Shell commands and aliases](#shell-commands-and-aliases)
+4. [yazi file manager](#yazi-file-manager)
+5. [Jump to yazi bookmarks from the shell (`ug`)](#jump-to-yazi-bookmarks-from-the-shell-ug)
+6. [Python with uv](#python-with-uv)
+7. [Change the shell config](#change-the-shell-config)
+8. [Clean and back up zsh history](#clean-and-back-up-zsh-history)
+9. [Measure shell start time](#measure-shell-start-time)
+10. [Troubleshooting](#troubleshooting)
 
 ## Set up a new computer
 
-The config works on macOS (Apple Silicon and Intel) and Linux. CI runs the tests on both.
+The config works on macOS (Apple Silicon and Intel) and Linux. CI runs the tests, and the installer on a fresh runner, on both.
 
-1. Install zsh and git. macOS has both; on Linux use the package manager, e.g. `sudo apt install zsh git`.
-2. Install [Homebrew](https://brew.sh/). It works on Linux too, and gives the same tool versions everywhere; yazi in particular needs a newer version than most Linux distributions ship.
-3. Clone this repo (any folder works), `cd` into it, and install the tools: `brew bundle --file=Brewfile`.
-4. Run `uv sync` to create the Python environment.
-5. Copy the examples you need: `cp .env.example .env`, and optionally `cp .zshrc.local.example ~/.zshrc.local`.
-6. Review and run `./install.sh` (or `make install`). It:
-   - clones oh-my-zsh, powerlevel10k, zsh-completions, fzf-tab, zsh-autosuggestions, zsh-syntax-highlighting and zsh-history-substring-search, skipping any that are already there;
-   - symlinks `zshrc`, `zprofile` and `p10k.zsh` into `$HOME` as dotfiles, and `yazi/` to `~/.config/yazi`;
-   - installs the yazi plugins and flavor from `yazi/package.toml` with `ya pkg install`;
-   - links `bin/` commands into `~/.local/bin`, and the repo's `.backups` to `~/.backups/dotfiles`.
+1. Install git. On macOS, running `git` the first time offers to install it with the Command Line Tools. On Linux, install zsh too: `sudo apt install zsh git`, or your package manager's equivalent.
+2. Clone this repo (any folder works) and run the installer from it: `./install.sh` (or `make install`).
+3. Open a new terminal, or run `exec zsh -l`. If the installer changed your login shell, log out and back in.
+4. Set a Nerd Font as the terminal font. The Brewfile installs MesloLGS Nerd Font on macOS; on Linux, install one from [Nerd Fonts](https://www.nerdfonts.com/).
+5. Optional: copy the examples you need, `cp .env.example .env` and `cp .zshrc.local.example ~/.zshrc.local`, and run `uv sync` if you'll run the repo's Python tasks and tests.
 
-   Existing files are moved to `~/.dotfiles_backup_<timestamp>/` first.
-7. On Linux, make zsh the login shell: `chsh -s "$(command -v zsh)"`, then log out and back in.
-8. Start a new login shell: `exec zsh -l`.
-9. Set a Nerd Font as the terminal font. The Brewfile installs MesloLGS Nerd Font on macOS; on Linux, install one from [Nerd Fonts](https://www.nerdfonts.com/).
+`./install.sh` runs these steps in order, and ends with the check described in the [next section](#check-and-update-the-setup):
+
+| Step | What it does |
+| --- | --- |
+| `brew` | Installs [Homebrew](https://brew.sh/) if it's missing, after asking; then the tools in the `Brewfile` with `brew bundle`. Homebrew works on Linux too, and gives the same tool versions everywhere: yazi in particular needs a newer version than most Linux distributions ship |
+| `zsh` | Clones oh-my-zsh, powerlevel10k, zsh-completions, fzf-tab, zsh-autosuggestions, zsh-syntax-highlighting and zsh-history-substring-search, skipping any that are already there. If your login shell isn't zsh, it asks to change it (`chsh`) |
+| `links` | Links `zshrc`, `zprofile` and `p10k.zsh` into the home folder as dotfiles, `yazi/` to `~/.config/yazi`, the commands in `bin/` into `~/.local/bin`, and the repo's `.backups` to `~/.backups/dotfiles`. Whatever is already in a link's place is moved to `~/.dotfiles_backup_<time>/` |
+| `yazi` | Installs the yazi plugins and flavor listed in `yazi/package.toml` (`ya pkg install`) |
+| `check` | Reports what's set up and what's missing, changing nothing |
+
+To run some steps only, name them: `./install.sh links yazi`. The installer asks its questions only in a terminal; run from a script, it answers no, so it never installs Homebrew or changes the login shell on its own. `DOTFILES_BREWFILE=<file>` makes it use another Brewfile, for installing and checking.
+
+Without Homebrew (on Linux, say), answer no when it asks, and install the tools in the `Brewfile` with your package manager; `./install.sh --check` lists the ones it can't find. The shell's fzf keys need fzf 0.48 or newer, which many distributions don't ship yet.
 
 What stays on each computer and is not in git: `.env`, `~/.zshrc.local`, the yazi bookmarks (`yazi/bookmark`, which hold absolute paths), and the installed yazi plugins and flavors.
 
-Running `./install.sh` again is safe: links that are already correct are left alone.
+To undo the install, delete the symlinks (`~/.zshrc`, `~/.zprofile`, `~/.p10k.zsh`, `~/.config/yazi`, and the `bin/` links in `~/.local/bin`) and move your old files back from `~/.dotfiles_backup_<time>/`.
 
-To undo the install, delete the symlinks (`~/.zshrc`, `~/.zprofile`, `~/.p10k.zsh`, `~/.config/yazi`, and the `bin/` links in `~/.local/bin`) and move your old files back from `~/.dotfiles_backup_<timestamp>/`.
+## Check and update the setup
+
+`./install.sh --check` checks the setup and changes nothing. It exits with 1 when something is missing, and each problem comes with the command that fixes it. It reports:
+
+- zsh, git, your login shell, and Homebrew;
+- the tools in the `Brewfile`: whether they're installed, and whether a new shell finds them, or another copy first (an old `uv` in `~/.local/bin`, say);
+- oh-my-zsh, powerlevel10k and the zsh plugins, and the links;
+- what a new shell loads: oh-my-zsh, the theme and plugins, zsh-completions' completions, the Up and Down keys, fzf's keys and zoxide;
+- yazi's plugins and flavor.
+
+For the shell checks it starts a new zsh in a pseudo-terminal, the way a terminal app does, so it sees what a new terminal would. Anything that shell prints while starting is reported too, since every new terminal shows it.
+
+`./install.sh --update` installs what's missing and updates the rest:
+
+- the Brewfile's tools: `brew update`, then `brew bundle` with upgrades;
+- oh-my-zsh and the zsh plugins: `git pull` in each clone. A folder that isn't a clone of its own, like a link to Homebrew's powerlevel10k, is left to its owner;
+- yazi's plugins and flavor: `ya pkg upgrade`, which writes the new versions into `yazi/package.toml`; commit it.
+
+The installer is `install.sh` plus a file per step in `install/`: `brew.sh`, `zsh.sh`, `links.sh`, `yazi.sh` and `check.sh`, with shared helpers in `lib.sh` and the shell checks in `check-shell.zsh`. A new Mac runs it with macOS's bash 3.2, so it avoids newer bash features (see `install/lib.sh`). `scripts/test_install.py` runs it against a copy of the repo and an empty home folder, with fake `git` and `brew`.
 
 ## Shell commands and aliases
 
@@ -58,6 +81,17 @@ The config is for zsh only. Coding agents that run commands in bash get PATH fro
 | `python`, `pip` | Run `python3` and `python3 -m pip` |
 | `gc` | Stage everything and commit with a message (`ga . && gcam`) |
 | `zshconfig` | Open `~/.zshrc` in vim |
+
+Keys at the prompt:
+
+| Key | What it does |
+| --- | --- |
+| Up / Down | Go through past commands that contain what you typed, anywhere in the command (zsh-history-substring-search). With nothing typed, all of them |
+| Ctrl+R | Search the history with fzf |
+| Ctrl+T | Pick files and folders below this one with fzf, and put them on the prompt |
+| Alt+C | Pick a folder below this one with fzf and go there (on macOS, see [Troubleshooting](#troubleshooting)) |
+| Tab | Complete, with a fzf list when there are several choices (fzf-tab); after `**`, search for paths with fzf, e.g. `vim **<Tab>` |
+| Ctrl+G | Search the cheat sheet (see `h` above) |
 
 `copypath` and `zip-here` are scripts in `bin/` and work from any program. The rest are shell functions and aliases defined in `shell/shared/helpers.sh`, `shell/zsh/help.zsh`, `shell/zsh/aliases.zsh`, and `shell/zsh/python.zsh`.
 
@@ -137,7 +171,8 @@ Where things live:
 
 - `zshrc`, `zprofile`: entry files; they find the repo and load the modules in order.
 - `shell/shared/`: PATH (`path.sh`), Homebrew (`homebrew.sh`), `.env` loading (`env.sh`), and functions (`helpers.sh`).
-- `shell/zsh/`: oh-my-zsh and plugins (`core.zsh`), history, prompt, fzf, aliases, and editor integrations.
+- `shell/zsh/`: oh-my-zsh, its plugins and the Up/Down keys (`core.zsh`), history, prompt, fzf, zoxide, aliases, and editor integrations. `cached-init.zsh` caches the init scripts of fzf and zoxide.
+- `install.sh` and `install/`: the installer and its check; see [Check and update the setup](#check-and-update-the-setup).
 - `~/.zshrc.local`: machine-specific settings, loaded last. Use these for personal paths, aliases, and anything a tool installer wants to add.
 - `.env` in the repo: environment variables and secrets, loaded into every shell. Never commit it; `.env.example` holds placeholder names.
 
@@ -183,11 +218,14 @@ To see which functions take the time, use zsh's profiler. `ZDOTDIR` points at an
 ZDOTDIR=$(mktemp -d) zsh -i -c 'zmodload zsh/zprof; source ~/.zshrc; zprof' | head -20
 ```
 
-Most of the remaining time is oh-my-zsh and its plugins (about 50 ms). Avoid adding `eval "$(<tool> init)"` lines that run on every start; they start a new process each time. Put tools in `~/.local/bin` or on PATH instead when you can. When a tool needs its init script, cache it the way `shell/zsh/zoxide.zsh` does for `zoxide init zsh`: the script is saved once and rebuilt only when the tool's binary changes, so loading it costs well under a millisecond.
+Most of the remaining time is oh-my-zsh and its plugins (about 50 ms). Avoid adding `eval "$(<tool> init)"` lines that run on every start; they start a new process each time. Put tools in `~/.local/bin` or on PATH instead when you can. When a tool needs its init script, load it with `_dotfiles_cached_init` from `shell/zsh/cached-init.zsh`, as `shell/zsh/zoxide.zsh` and `shell/zsh/fzf.zsh` do: the script is saved once and rebuilt only when the tool's binary changes, so loading it costs well under a millisecond.
 
 ## Troubleshooting
 
+- **Something doesn't work as described here:** run `./install.sh --check`; it lists what's missing and the command that fixes it.
 - **A command is missing after `./install.sh`:** run `exec zsh -l` so the shell rereads PATH.
+- **Alt+C types `ç` on macOS:** the terminal sends Option+C as a letter. In Terminal.app, turn on Settings > Profiles > Keyboard > "Use Option as Meta key"; in iTerm2, set Settings > Profiles > Keys > "Left Option key" to Esc+.
+- **Ctrl+R, Ctrl+T or Alt+C doesn't open fzf:** `./install.sh --check` says why. `shell/zsh/fzf.zsh` loads fzf's keys with `fzf --zsh`, which needs fzf 0.48 or newer. `~/.fzf.zsh` is only loaded when no fzf is on PATH, for an fzf installed with its own install script.
 - **The terminal in VS Code behaves differently:** VS Code adds its own shell integration when `terminal.integrated.shellIntegration.enabled` is on, and this config turns off p10k instant prompt there (`shell/zsh/bootstrap.zsh`). Check that VS Code's default terminal profile is zsh.
 - **`gitstatus failed to initialize` when running `zsh -i -c ...` from a script:** powerlevel10k's git status helper needs a real terminal. It's harmless in scripts and doesn't appear in normal terminals.
 - **`python: command not found` or a "no such file" error from `~/.pyenv/shims`:** the terminal was opened before pyenv was removed. Run `exec zsh`.

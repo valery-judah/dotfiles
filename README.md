@@ -8,34 +8,18 @@ For step-by-step instructions (setup, commands, yazi, Python with uv, changing t
 
 ## Quick Start
 
-1. Install zsh and git. On Linux use the package manager, e.g. `sudo apt install zsh git`; macOS has both.
-2. Install [Homebrew](https://brew.sh/) (macOS or Linux), then clone the repo (any folder works) and install the tools:
+1. Install git. macOS asks to install it (with the Command Line Tools) the first time you run `git`; on Linux, install zsh too, e.g. `sudo apt install zsh git`.
+2. Clone the repo (any folder works) and run the installer:
    ```bash
    git clone https://github.com/valery-judah/dotfiles.git ~/projects/dotfiles
    cd ~/projects/dotfiles
-   brew bundle --file=Brewfile
-   ```
-3. Install Python dependencies:
-   ```bash
-   uv sync
-   ```
-4. Create `.env` from the example:
-   ```bash
-   cp .env.example .env
-   ```
-5. Optionally copy the local override example into your home directory:
-   ```bash
-   cp .zshrc.local.example ~/.zshrc.local
-   ```
-6. Review and run the installer. It clones oh-my-zsh, powerlevel10k and the zsh plugins if they are missing, and symlinks the config into `$HOME`:
-   ```bash
    ./install.sh
    ```
-7. Start a new login shell. On Linux, make zsh your login shell first with `chsh -s "$(command -v zsh)"`.
-   ```bash
-   exec zsh -l
-   ```
-8. Set a Nerd Font as the terminal font, so the prompt and yazi icons show. The Brewfile installs MesloLGS Nerd Font on macOS.
+   It installs [Homebrew](https://brew.sh/) if it's missing and the tools in the `Brewfile`, clones oh-my-zsh, powerlevel10k and the zsh plugins, links the config into your home folder, installs yazi's plugins, and ends with a check of the result. It asks before installing Homebrew or changing your login shell, and moves files it would replace to `~/.dotfiles_backup_<time>/`. Running it again is safe: each step only adds what's missing.
+3. Open a new terminal, and set a Nerd Font as its font so the prompt and yazi icons show. The Brewfile installs MesloLGS Nerd Font on macOS.
+4. Optional: `cp .env.example .env` for environment variables in every shell, `cp .zshrc.local.example ~/.zshrc.local` for personal aliases, and `uv sync` to run the repo's Python tasks and tests.
+
+Later, `./install.sh --check` reports what's set up and what's missing, and `./install.sh --update` updates the tools, oh-my-zsh, the zsh plugins and yazi's plugins. `./install.sh --help` lists the steps; details are in the [runbook](docs/runbook.md#set-up-a-new-computer).
 
 ## Python Command Model
 
@@ -57,6 +41,7 @@ uv run poe workflow
 
 ## Layout
 
+- `install.sh`: sets up a computer and checks it; each step is a file in `install/` (`brew.sh`, `zsh.sh`, `links.sh`, `yazi.sh`, `check.sh`).
 - `zshrc`, `zprofile`: thin entrypoints that resolve the repo root and source modules.
 - `p10k.zsh`: powerlevel10k prompt config, linked to `~/.p10k.zsh`.
 - `Brewfile`: tools the config uses, for `brew bundle` on macOS or Linux.
@@ -66,7 +51,7 @@ uv run poe workflow
 - `yazi/`: yazi config, plugins, and bookmarks; linked to `~/.config/yazi` by `install.sh`.
 - `docs/`: the [runbook](docs/runbook.md), the [yazi runbook](docs/yazi.md), [ranger notes](docs/ranger.md), the [cheat sheet](docs/cheatsheet.md) that `h` searches, and [research on terminal help tools](docs/terminal-help-tools.md).
 - `.zshrc.local.example`: template for personal aliases and other machine-specific overrides.
-- `.github/workflows/ci.yml`: shell syntax checks, lint and tests on macOS and Ubuntu.
+- `.github/workflows/ci.yml`: shell syntax checks, lint and tests on macOS and Ubuntu, and a run of `install.sh` on a fresh runner of each.
 
 ## Local Overrides
 
@@ -82,13 +67,16 @@ uv run poe workflow
 
 ## Zsh Highlights
 
-- Plugins: `git docker zsh-completions fzf-tab zsh-history-substring-search zsh-autosuggestions zsh-syntax-highlighting`
+- oh-my-zsh plugins: `git docker fzf-tab zsh-history-substring-search zsh-autosuggestions zsh-syntax-highlighting`, plus the completions from zsh-completions, which go on `fpath` before oh-my-zsh runs `compinit`
+- Up and Down search history for what you typed, anywhere in a command
+- fzf keys: Ctrl+R searches history, Ctrl+T puts files on the prompt, Alt+C goes to a folder (`shell/zsh/fzf.zsh`; needs fzf 0.48 or newer)
+- zoxide: `z <part>` and `zi` jump to folders you visited (`shell/zsh/zoxide.zsh`)
+- The init scripts of fzf and zoxide are cached (`shell/zsh/cached-init.zsh`), so a new shell doesn't start them; a new shell takes about 80 ms
+- PATH: your own folders (`~/.local/bin`) first, then Homebrew's, then the system's, also in a login shell started from another shell (`exec zsh -l`, tmux)
 - Custom completion directory: `~/.zsh/completions` is added to `fpath`
 - History path: `${XDG_STATE_HOME:-~/.local/state}/zsh/history`
 - Powerlevel10k with instant prompt, configured by the tracked `p10k.zsh`
-- Optional `~/.fzf.zsh`
 - Shared helpers include `mkcd`, `y`, `ug`, `c`, and `b`
-- zoxide: `z <part>` and `zi` jump to folders you visited, with a cached init script (`shell/zsh/zoxide.zsh`)
 - Repo commands installed into `~/.local/bin`: `copypath` and `zip-here`
 
 ## Commands
@@ -151,7 +139,7 @@ Jumps to yazi bookmarks from the shell. Full steps and troubleshooting: [runbook
 - `make verify`: run formatting, lint, and tests through `uv run poe`
 - `make check-shell`: run syntax checks for tracked shell entrypoints and modules
 - `make workflow`: run the history cleaner and test suite through `uv run poe`
-- `make install`: run `install.sh`: clone oh-my-zsh and the zsh plugins if missing, symlink `zshrc`, `zprofile`, `p10k.zsh`, `yazi/`, and repo `bin/` commands into `$HOME`, and link `.backups` to `~/.backups/dotfiles`
+- `make install`: run `./install.sh` (see [Quick Start](#quick-start))
 
 ## Notes
 

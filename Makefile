@@ -34,8 +34,8 @@ install:
 	bash install.sh
 
 check-shell:
-	zsh -n zshrc zprofile shell/zsh/*.zsh shell/shared/*.sh .zshrc.local.example
-	bash -n install.sh scripts/*.sh
+	zsh -n zshrc zprofile shell/zsh/*.zsh shell/shared/*.sh install/*.zsh .zshrc.local.example
+	bash -n install.sh install/*.sh scripts/*.sh
 
 help:
 	@echo "Targets:"
@@ -48,7 +48,7 @@ help:
 	@echo "  test          - Run pytest via uv/poe"
 	@echo "  verify        - Run Python verification via uv/poe"
 	@echo "  workflow      - Run cleaner then tests via uv/poe"
-	@echo "  install       - Symlink shell files and repo commands into HOME"
+	@echo "  install       - Set up this computer: tools, zsh plugins, links, yazi (install.sh)"
 	@echo "  check-shell   - Run shell syntax checks"
 	@echo ""
 	@echo "Primary Python workflow: uv sync && uv run poe --help"
