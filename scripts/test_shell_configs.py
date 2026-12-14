@@ -21,7 +21,24 @@ def _shell_env(home_dir: Path) -> dict[str, str]:
         "YAZI_CONFIG_HOME",
     ):
         env.pop(name, None)
+    # Interactive shells load zoxide, whose cd hook writes to its database: keep it in HOME.
+    env["_ZO_DATA_DIR"] = str(home_dir / ".zoxide")
     return env
+
+
+def _install_fake_zoxide(bin_dir: Path, calls_file: Path, name: str) -> None:
+    """A zoxide whose `init zsh` defines a z() that says which zoxide made it."""
+    bin_dir.mkdir()
+    script = (
+        "#!/bin/sh\n"
+        'printf "%s\\n" "$*" >> "CALLS"\n'
+        'if [ "$1" = init ]; then\n'
+        "  printf '%s\\n' 'z() { print -r -- \"z from NAME\"; }'\n"
+        "fi\n"
+    )
+    script = script.replace("CALLS", str(calls_file)).replace("NAME", name)
+    (bin_dir / "zoxide").write_text(script, encoding="utf-8")
+    (bin_dir / "zoxide").chmod(0o755)
 
 
 def _install_fake_yazi(bin_dir: Path, args_file: Path) -> None:
@@ -354,3 +371,47 @@ def test_ctrl_g_opens_h_in_interactive_zsh(tmp_path):
     )
 
     assert result.stdout.splitlines() == ['"^G" _h_widget', '"^G" _h_widget']
+
+
+def _zoxide_env(home_dir: Path, path: str) -> dict[str, str]:
+    env = _shell_env(home_dir)
+    env["PATH"] = path
+    # A set HOMEBREW_PREFIX stops homebrew.sh from putting a real zoxide first on PATH.
+    env["HOMEBREW_PREFIX"] = str(home_dir / "no-homebrew")
+    return env
+
+
+def test_zoxide_init_is_cached_and_rebuilt_when_zoxide_changes(tmp_path):
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+    calls_file = tmp_path / "zoxide-calls.txt"
+    _install_fake_zoxide(tmp_path / "zoxide-a", calls_file, "a")
+    _install_fake_zoxide(tmp_path / "zoxide-b", calls_file, "b")
+    cache_file = tmp_path / ".cache" / "zsh" / "zoxide-init.zsh"
+
+    def run_z(zoxide_dir: Path) -> str:
+        env = _zoxide_env(tmp_path, f"{zoxide_dir}:{os.environ['PATH']}")
+        result = subprocess.run(["zsh", "-i", "-c", "z"], capture_output=True, text=True, env=env)
+        return result.stdout.strip()
+
+    assert run_z(tmp_path / "zoxide-a") == "z from a"
+    assert run_z(tmp_path / "zoxide-a") == "z from a"
+    # The second shell sourced the cache instead of running `zoxide init` again.
+    assert calls_file.read_text(encoding="utf-8").splitlines() == ["init zsh"]
+    stamp = cache_file.read_text(encoding="utf-8").splitlines()[0]
+    assert stamp.startswith(f"# zoxide init zsh: {tmp_path / 'zoxide-a' / 'zoxide'} ")
+
+    # A different zoxide binary (as after an upgrade) rebuilds the cache.
+    assert run_z(tmp_path / "zoxide-b") == "z from b"
+    assert calls_file.read_text(encoding="utf-8").splitlines() == ["init zsh", "init zsh"]
+
+
+def test_shell_starts_without_zoxide(tmp_path):
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+    env = _zoxide_env(tmp_path, "/usr/bin:/bin:/usr/sbin:/sbin")
+
+    result = subprocess.run(
+        ["zsh", "-i", "-c", "whence -w z zi"], capture_output=True, text=True, env=env
+    )
+
+    assert result.stdout.splitlines() == ["z: none", "zi: none"]
+    assert "zoxide" not in result.stderr

@@ -13,6 +13,8 @@ To add a line, add a row to a table below: one command per row. Write a `|` insi
 | `h --edit` | Open this cheat sheet in the editor |
 | `y` | Open yazi here; the shell moves to the folder yazi was in when you quit |
 | `y <path>` | Open yazi in `<path>` |
+| `z <part>` | Go to the folder you use most whose path contains `<part>` (zoxide) |
+| `zi` | Pick one of the folders you visited with fzf (zoxide) |
 | `ug` | Pick a yazi bookmark with fzf and go there |
 | `ug <key>` | Go to the bookmark with that key or tag (also `ug1`, `ugp`, ...) |
 | `ug --reload` | Rebuild the `ug<key>` aliases after bookmarks change outside `y` |

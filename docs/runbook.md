@@ -49,6 +49,7 @@ The config is for zsh only. Coding agents that run commands in bash get PATH fro
 | `h` / `h <text>` / Ctrl+G | Search the [cheat sheet](cheatsheet.md) with fzf; Enter puts the chosen command on the prompt. Ctrl+G uses the text on the prompt as the search text. `h --edit` opens the cheat sheet |
 | `y` / `y <path>` | Open yazi in the current folder (or `<path>`); when you quit, the shell moves to the folder yazi was in |
 | `ug1`, `ug <key>`, `ug` | Jump to a yazi bookmark (see [below](#jump-to-yazi-bookmarks-from-the-shell-ug)) |
+| `z <part>` / `zi` | Go to the folder you use most whose path contains `<part>`; `zi` picks one with fzf. zoxide learns the folders from `cd` in zsh and from yazi, whose `Z` key offers the same list |
 | `mkcd <dir>` | Create a folder and `cd` into it |
 | `copypath <path>` | Copy the absolute path of a file or folder to the clipboard |
 | `zip-here <archive> <file>...` | Add files and folders to `<archive>.zip` in the current folder, each under its own name without parent folders |
@@ -182,7 +183,7 @@ To see which functions take the time, use zsh's profiler. `ZDOTDIR` points at an
 ZDOTDIR=$(mktemp -d) zsh -i -c 'zmodload zsh/zprof; source ~/.zshrc; zprof' | head -20
 ```
 
-Most of the remaining time is oh-my-zsh and its plugins (about 50 ms). Avoid adding `eval "$(<tool> init)"` lines that run on every start; they start a new process each time. Put tools in `~/.local/bin` or on PATH instead when you can.
+Most of the remaining time is oh-my-zsh and its plugins (about 50 ms). Avoid adding `eval "$(<tool> init)"` lines that run on every start; they start a new process each time. Put tools in `~/.local/bin` or on PATH instead when you can. When a tool needs its init script, cache it the way `shell/zsh/zoxide.zsh` does for `zoxide init zsh`: the script is saved once and rebuilt only when the tool's binary changes, so loading it costs well under a millisecond.
 
 ## Troubleshooting
 

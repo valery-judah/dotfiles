@@ -88,6 +88,7 @@ uv run poe workflow
 - Powerlevel10k with instant prompt, configured by the tracked `p10k.zsh`
 - Optional `~/.fzf.zsh`
 - Shared helpers include `mkcd`, `y`, `ug`, `c`, and `b`
+- zoxide: `z <part>` and `zi` jump to folders you visited, with a cached init script (`shell/zsh/zoxide.zsh`)
 - Repo commands installed into `~/.local/bin`: `copypath` and `zip-here`
 
 ## Commands

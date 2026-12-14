@@ -36,7 +36,7 @@ Contents:
 | `g Space` | type a path to jump to |
 | `gf` | follow the symlink under the cursor |
 | `z` | jump to a file or directory with fzf |
-| `Z` | jump to a directory with zoxide (it offers folders you visited in yazi before) |
+| `Z` | jump to a directory with zoxide (it offers folders you visited before, in yazi or with `cd` in zsh) |
 
 For your own `g` + key shortcuts, see [Folder shortcuts without a plugin](#folder-shortcuts-without-a-plugin). For places that change often, use bookmarks.
 
@@ -450,7 +450,7 @@ Yazi's `S` lists files only. To see the lines that match, run ripgrep from yazi'
 
 - **What yazi sees:** `ya env` prints the config files it reads, the detected terminal, which preview tools and clipboard commands it finds, and its version. Run it in a terminal; it needs one.
 - **A plugin key does nothing, or `q` asks "There are unfinished tasks, quit anyway?":** a plugin failed. Failed plugin runs stay in the task list (`w` shows them), so quitting asks first. Plugin errors are written to the log: start yazi with `YAZI_LOG=debug yazi`, repeat the key, and read `~/.local/state/yazi/yazi.log`. After a yazi upgrade, `uv run poe test` checks the repo's plugins.
-- **`Z` shows nothing:** zoxide only knows folders you visited in yazi (or in a shell with `zoxide init`). Browse a few folders first.
+- **`Z` shows nothing:** zoxide only knows folders you visited, in yazi or with `cd` in zsh. Browse a few folders first; `zoxide query --list` shows what it knows.
 - **No image previews:** see [Previews](#previews); in Terminal.app, install `chafa`.
 - **Bookmarks from yazi aren't seen by `ug` (or the other way round):** both use the `bookmark` file in yazi's config folder. Check that `YAZI_CONFIG_HOME` or `XDG_CONFIG_HOME` are the same in the shell and in yazi.
 
@@ -460,4 +460,3 @@ Not set up yet:
 
 - A plugin that combines ripgrep and fzf, showing matching lines with a preview. Candidates are listed in [awesome-yazi](https://github.com/AnirudhG07/awesome-yazi).
 - `g` + key shortcuts for a few fixed places (see [Folder shortcuts without a plugin](#folder-shortcuts-without-a-plugin)).
-- `zoxide init zsh` in the shell, so `Z` in yazi (and `z` in the shell) also know the folders visited with `cd`. It costs a few milliseconds per shell start; cache its output instead of running `eval "$(zoxide init zsh)"` each time.

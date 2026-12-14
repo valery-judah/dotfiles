@@ -29,6 +29,7 @@ _dotfiles_source_module "$DOTFILES_ROOT/shell/zsh/help.zsh"
 _dotfiles_source_module "$DOTFILES_ROOT/shell/zsh/options.zsh"
 _dotfiles_source_module "$DOTFILES_ROOT/shell/zsh/prompt.zsh"
 _dotfiles_source_module "$DOTFILES_ROOT/shell/zsh/integrations.zsh"
+_dotfiles_source_module "$DOTFILES_ROOT/shell/zsh/zoxide.zsh"
 unset -f _dotfiles_source_module
 
 if [[ -f "$HOME/.zshrc.local" ]]; then
