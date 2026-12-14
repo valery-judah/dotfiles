@@ -30,6 +30,7 @@
 - Framework: `pytest` with fixtures in `scripts/conftest.py`.
 - Tests live next to tools in `scripts/`; name tests `test_*.py`.
 - Add tests for new script behavior (e.g., new filters/flags) and run `uv run poe test` locally.
+- `scripts/test_yazi_config.py` drives the real yazi in a pseudo-terminal (via `pyte`) with a copy of `yazi/`; extend it when changing yazi keys or plugins. It skips when yazi isn't installed.
 
 ## Commit & Pull Request Guidelines
 - Commits: use Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`). Example: `feat: add whitespace normalization to history cleaner`.
