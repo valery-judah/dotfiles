@@ -1,39 +1,26 @@
-# Environments
+# Secrets and local overrides (templates like .env.example stay tracked)
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.venv
-venv/
-node_modules/
+.env.*
+!.env.example
+.zshrc.local
+*.local
+!*.local.example
+.claude/settings.local.json
 
-# Python
+# Python (uv-managed venv, tool caches)
+.venv/
+venv/
 __pycache__/
+*.py[cod]
 .pytest_cache/
 .ruff_cache/
-*.pyc
-*.pyo
-*.pyd
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-pip-wheel-metadata/
-share/python-wheels/
+.mypy_cache/
+.coverage
+htmlcov/
 *.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
+
+# Node (in case a tool drops one here)
+node_modules/
 
 # macOS
 .DS_Store
@@ -43,17 +30,15 @@ MANIFEST
 .Spotlight-V100
 .Trashes
 
-# IDEs
+# Editors
 .idea/
 .vscode/
 *.swp
 *.swo
+*~
 
 # Logs
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
 # Local backups (history, env); a symlink to ~/.backups/dotfiles
 .backups
