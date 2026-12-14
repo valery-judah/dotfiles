@@ -3,6 +3,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -10,9 +12,11 @@ def _shell_env(home_dir: Path) -> dict[str, str]:
     env = os.environ.copy()
     env["HOME"] = str(home_dir)
     env["TERM_PROGRAM"] = ""
-    # Drop variables that point outside the fake HOME; CI runners set XDG_CONFIG_HOME.
+    # Drop variables that point outside the fake HOME; CI runners set XDG_CONFIG_HOME. A shell
+    # that runs the tests may export FPATH, which would hide completions the config misses.
     for name in (
         "DOTFILES_ROOT",
+        "FPATH",
         "VSCODE_SHELL_INTEGRATION",
         "ZDOTDIR",
         "XDG_CONFIG_HOME",
@@ -26,19 +30,35 @@ def _shell_env(home_dir: Path) -> dict[str, str]:
     return env
 
 
-def _install_fake_zoxide(bin_dir: Path, calls_file: Path, name: str) -> None:
-    """A zoxide whose `init zsh` defines a z() that says which zoxide made it."""
+def _install_fake_init_tool(
+    bin_dir: Path, tool: str, init_args: str, function: str, calls_file: Path, name: str
+) -> None:
+    """A tool whose init command (`zoxide init zsh`, `fzf --zsh`) defines a function that says
+    which copy of the tool made it. Each call is logged to calls_file."""
     bin_dir.mkdir()
     script = (
         "#!/bin/sh\n"
         'printf "%s\\n" "$*" >> "CALLS"\n'
-        'if [ "$1" = init ]; then\n'
-        "  printf '%s\\n' 'z() { print -r -- \"z from NAME\"; }'\n"
+        'if [ "$*" = "INIT_ARGS" ]; then\n'
+        "  printf '%s\\n' 'FUNCTION() { print -r -- \"FUNCTION from NAME\"; }'\n"
         "fi\n"
     )
-    script = script.replace("CALLS", str(calls_file)).replace("NAME", name)
-    (bin_dir / "zoxide").write_text(script, encoding="utf-8")
-    (bin_dir / "zoxide").chmod(0o755)
+    for placeholder, value in (
+        ("CALLS", str(calls_file)),
+        ("INIT_ARGS", init_args),
+        ("FUNCTION", function),
+        ("NAME", name),
+    ):
+        script = script.replace(placeholder, value)
+    (bin_dir / tool).write_text(script, encoding="utf-8")
+    (bin_dir / tool).chmod(0o755)
+
+
+def _install_fake_oh_my_zsh(home_dir: Path, script: str) -> None:
+    """An oh-my-zsh.sh that core.zsh sources, made of just `script`."""
+    omz_dir = home_dir / ".oh-my-zsh"
+    omz_dir.mkdir(exist_ok=True)
+    (omz_dir / "oh-my-zsh.sh").write_text(script, encoding="utf-8")
 
 
 def _install_fake_yazi(bin_dir: Path, args_file: Path) -> None:
@@ -373,45 +393,143 @@ def test_ctrl_g_opens_h_in_interactive_zsh(tmp_path):
     assert result.stdout.splitlines() == ['"^G" _h_widget', '"^G" _h_widget']
 
 
-def _zoxide_env(home_dir: Path, path: str) -> dict[str, str]:
+def _tool_env(home_dir: Path, path: str) -> dict[str, str]:
     env = _shell_env(home_dir)
     env["PATH"] = path
-    # A set HOMEBREW_PREFIX stops homebrew.sh from putting a real zoxide first on PATH.
+    # A set HOMEBREW_PREFIX stops homebrew.sh from putting the real tools first on PATH.
     env["HOMEBREW_PREFIX"] = str(home_dir / "no-homebrew")
     return env
 
 
-def test_zoxide_init_is_cached_and_rebuilt_when_zoxide_changes(tmp_path):
+@pytest.mark.parametrize(
+    ("tool", "init_args", "function"),
+    [("zoxide", "init zsh", "z"), ("fzf", "--zsh", "fzf_marker")],
+)
+def test_init_script_is_cached_and_rebuilt_when_the_tool_changes(
+    tmp_path, tool, init_args, function
+):
     (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
-    calls_file = tmp_path / "zoxide-calls.txt"
-    _install_fake_zoxide(tmp_path / "zoxide-a", calls_file, "a")
-    _install_fake_zoxide(tmp_path / "zoxide-b", calls_file, "b")
-    cache_file = tmp_path / ".cache" / "zsh" / "zoxide-init.zsh"
+    calls_file = tmp_path / "calls.txt"
+    for name in ("a", "b"):
+        _install_fake_init_tool(
+            tmp_path / f"tool-{name}", tool, init_args, function, calls_file, name
+        )
+    cache_file = tmp_path / ".cache" / "zsh" / f"{tool}-init.zsh"
 
-    def run_z(zoxide_dir: Path) -> str:
-        env = _zoxide_env(tmp_path, f"{zoxide_dir}:{os.environ['PATH']}")
-        result = subprocess.run(["zsh", "-i", "-c", "z"], capture_output=True, text=True, env=env)
+    def run(tool_dir: Path) -> str:
+        env = _tool_env(tmp_path, f"{tool_dir}:{os.environ['PATH']}")
+        result = subprocess.run(
+            ["zsh", "-i", "-c", function], capture_output=True, text=True, env=env
+        )
         return result.stdout.strip()
 
-    assert run_z(tmp_path / "zoxide-a") == "z from a"
-    assert run_z(tmp_path / "zoxide-a") == "z from a"
-    # The second shell sourced the cache instead of running `zoxide init` again.
-    assert calls_file.read_text(encoding="utf-8").splitlines() == ["init zsh"]
+    assert run(tmp_path / "tool-a") == f"{function} from a"
+    assert run(tmp_path / "tool-a") == f"{function} from a"
+    # The second shell sourced the cache instead of running the tool again.
+    assert calls_file.read_text(encoding="utf-8").splitlines() == [init_args]
     stamp = cache_file.read_text(encoding="utf-8").splitlines()[0]
-    assert stamp.startswith(f"# zoxide init zsh: {tmp_path / 'zoxide-a' / 'zoxide'} ")
+    assert stamp.startswith(f"# {tool} {init_args}: {tmp_path / 'tool-a' / tool} ")
 
-    # A different zoxide binary (as after an upgrade) rebuilds the cache.
-    assert run_z(tmp_path / "zoxide-b") == "z from b"
-    assert calls_file.read_text(encoding="utf-8").splitlines() == ["init zsh", "init zsh"]
+    # A different binary (as after an upgrade) rebuilds the cache.
+    assert run(tmp_path / "tool-b") == f"{function} from b"
+    assert calls_file.read_text(encoding="utf-8").splitlines() == [init_args, init_args]
 
 
-def test_shell_starts_without_zoxide(tmp_path):
+def test_shell_starts_without_zoxide_or_fzf(tmp_path):
     (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
-    env = _zoxide_env(tmp_path, "/usr/bin:/bin:/usr/sbin:/sbin")
+    env = _tool_env(tmp_path, "/usr/bin:/bin:/usr/sbin:/sbin")
 
     result = subprocess.run(
-        ["zsh", "-i", "-c", "whence -w z zi"], capture_output=True, text=True, env=env
+        ["zsh", "-i", "-c", "whence -w z zi; bindkey '^T'"],
+        capture_output=True,
+        text=True,
+        env=env,
     )
 
-    assert result.stdout.splitlines() == ["z: none", "zi: none"]
+    assert result.stdout.splitlines() == ["z: none", "zi: none", '"^T" transpose-chars']
     assert "zoxide" not in result.stderr
+    assert "fzf" not in result.stderr
+
+
+def test_fzf_falls_back_to_fzf_zsh_without_fzf_on_path(tmp_path):
+    # fzf's own install script puts fzf in ~/.fzf and writes ~/.fzf.zsh, which adds it to PATH.
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+    (tmp_path / ".fzf.zsh").write_text("fzf_from_dotfile() {}\n", encoding="utf-8")
+    env = _tool_env(tmp_path, "/usr/bin:/bin:/usr/sbin:/sbin")
+
+    result = subprocess.run(
+        ["zsh", "-i", "-c", "whence -w fzf_from_dotfile"],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert result.stdout.splitlines() == ["fzf_from_dotfile: function"]
+
+
+def test_zsh_completions_load_before_oh_my_zsh_runs_compinit(tmp_path):
+    # oh-my-zsh runs compinit before it loads plugins, so zsh-completions only works when its
+    # folder is on fpath before oh-my-zsh.sh runs.
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+    src = tmp_path / ".oh-my-zsh" / "custom" / "plugins" / "zsh-completions" / "src"
+    src.mkdir(parents=True)
+    (src / "_fakecmd").write_text("#compdef fakecmd\n_message fake\n", encoding="utf-8")
+    _install_fake_oh_my_zsh(
+        tmp_path,
+        'print -r -- "plugins: $plugins"\n'
+        'autoload -Uz compinit && compinit -u -d "$ZSH_COMPDUMP"\n',
+    )
+
+    result = subprocess.run(
+        ["zsh", "-i", "-c", "print -r -- ${_comps[fakecmd]}"],
+        capture_output=True,
+        text=True,
+        env=_shell_env(tmp_path),
+    )
+
+    plugins_line, completion = result.stdout.splitlines()
+    assert "zsh-completions" not in plugins_line.split()
+    assert completion == "_fakecmd"
+
+
+def test_up_and_down_search_history_for_what_was_typed(tmp_path):
+    # zsh-history-substring-search only defines its widgets; core.zsh binds the arrow keys.
+    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
+    _install_fake_oh_my_zsh(
+        tmp_path, "zle -N history-substring-search-up\nzle -N history-substring-search-down\n"
+    )
+    keys = "'^[[A' '^[OA' '^[[B' '^[OB'"
+
+    result = subprocess.run(
+        ["zsh", "-i", "-c", f"for k in {keys}; do bindkey $k; bindkey -M viins $k; done"],
+        capture_output=True,
+        text=True,
+        env=_shell_env(tmp_path),
+    )
+
+    widgets = [line.split()[1] for line in result.stdout.splitlines()]
+    assert widgets == ["history-substring-search-up"] * 4 + ["history-substring-search-down"] * 4
+
+
+def test_login_shell_puts_own_folders_then_homebrew_before_system_folders(tmp_path):
+    # As in a login shell started from a shell that loaded Homebrew already (exec zsh -l, a
+    # tmux window): macOS's /etc/zprofile has moved the system folders first again.
+    (tmp_path / ".zprofile").symlink_to(ROOT_DIR / "zprofile")
+    brew_bin = tmp_path / "brew" / "bin"
+    local_bin = tmp_path / ".local" / "bin"
+    brew_bin.mkdir(parents=True)
+    local_bin.mkdir(parents=True)
+    env = _shell_env(tmp_path)
+    env["HOMEBREW_PREFIX"] = str(tmp_path / "brew")
+    env["PATH"] = f"/usr/bin:/bin:{brew_bin}:{local_bin}"
+
+    result = subprocess.run(
+        ["zsh", "-l", "-c", "print -rl -- $path"],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    path = result.stdout.splitlines()
+    assert path.index(str(local_bin)) < path.index(str(brew_bin)) < path.index("/usr/bin")
