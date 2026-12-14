@@ -6,14 +6,18 @@
 local M = {}
 
 local state = ya.sync(function(_, what)
-	local tab = cx.tab
+	local tab = cx.active
 	if what == "dir" then
 		return { tostring(tab.current.cwd) }
 	end
 
-	local paths = ya.iter(tab.selected):map(function(f) return tostring(f.url) end):into()
+	-- tab.selected yields the selected files; each has a url.
+	local paths = {}
+	for _, file in pairs(tab.selected) do
+		paths[#paths + 1] = tostring(file.url)
+	end
 	if #paths == 0 and tab.current.hovered then
-		paths = { tostring(tab.current.hovered.url) }
+		paths[1] = tostring(tab.current.hovered.url)
 	end
 	return paths
 end)

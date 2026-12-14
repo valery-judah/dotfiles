@@ -95,9 +95,11 @@ for dotfile in "${DOTFILES_TO_LINK[@]}"; do
   link_file "$DOTFILES_DIR/$dotfile" "$HOME/.$dotfile"
 done
 
-info "Linking yazi config..."
-mkdir -p "$HOME/.config"
-link_file "$DOTFILES_DIR/yazi" "$HOME/.config/yazi"
+# Same lookup order as yazi itself (and `ug` in the shell).
+YAZI_CONFIG_DIR="${YAZI_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/yazi}"
+info "Linking yazi config to $YAZI_CONFIG_DIR..."
+mkdir -p "$(dirname "$YAZI_CONFIG_DIR")"
+link_file "$DOTFILES_DIR/yazi" "$YAZI_CONFIG_DIR"
 if command -v ya >/dev/null 2>&1; then
   info "Installing yazi plugins and flavors from yazi/package.toml..."
   ya pkg install
