@@ -142,15 +142,40 @@ brewfile_commands() {
   done | tr '\n' ' '
 }
 
+# How long a new shell may take to start before the check stops it (tests set less). It takes
+# well under a second; one that takes this long is likely waiting for an answer to a question.
+NEW_SHELL_SECONDS=${DOTFILES_NEW_SHELL_SECONDS:-15}
+
+# with_time_limit COMMAND...: run COMMAND in a session of its own, away from the terminal that
+# runs install.sh, and stop it with everything it started after NEW_SHELL_SECONDS: then return
+# 124, like GNU timeout. In perl, since macOS has no `timeout`; without perl, there's no limit.
+with_time_limit() {
+  if have perl; then
+    perl -MPOSIX=setsid -e '
+      my $seconds = shift;
+      defined(my $pid = fork) or exit 127;
+      if ($pid == 0) { setsid(); exec { $ARGV[0] } @ARGV; exit 127 }
+      sub stop { kill "KILL", -$pid; exit shift }
+      $SIG{ALRM} = sub { stop(124) };
+      $SIG{$_} = sub { stop(130) } for qw(INT TERM HUP);
+      alarm $seconds;
+      waitpid $pid, 0;
+      exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
+    ' "$NEW_SHELL_SECONDS" "$@"
+  else
+    "$@"
+  fi
+}
+
 # run_in_terminal COMMAND: run a command line in a pseudo-terminal, so that zsh turns on its
 # line editor as in a terminal app. `script` takes different options on macOS and Linux.
 run_in_terminal() {
   if [ "$(uname -s)" = Darwin ]; then
-    script -q /dev/null /bin/sh -c "$1"
+    with_time_limit script -q /dev/null /bin/sh -c "$1"
   elif have script; then
-    script -q -e -c "$1" /dev/null
+    with_time_limit script -q -e -c "$1" /dev/null
   else
-    /bin/sh -c "$1"
+    with_time_limit /bin/sh -c "$1"
   fi
 }
 
@@ -166,11 +191,17 @@ terminal_text() {
 
 # check_new_shell: start a new interactive login zsh in a pseudo-terminal, which loads the
 # config the way a terminal app does, and run check-shell.zsh in it. Anything else the shell
-# prints while starting is reported too: a terminal would show it.
+# prints while starting is reported too: a terminal would show it. Without a ~/.zshrc, the
+# shell is a non-interactive one, which needs no terminal.
 check_new_shell() {
-  local results output kind text brew_bin=""
+  local results output kind text status=0 terminal=1 brew_bin=""
   if ! have zsh; then
     return 0
+  fi
+  if [ ! -e "$HOME/.zshrc" ]; then
+    # No config to check, and with no startup files at all, zsh's menu for new users would
+    # wait for an answer in a terminal. A non-interactive shell is enough to check commands.
+    terminal=0
   fi
   if have brew; then
     brew_bin="$(brew --prefix)/bin"
@@ -190,14 +221,22 @@ check_new_shell() {
       DISABLE_AUTO_UPDATE=true DOTFILES_CHECK_RESULTS="$results" \
       DOTFILES_CHECK_SCRIPT="$DOTFILES_DIR/install/check-shell.zsh" \
       DOTFILES_CHECK_COMMANDS="$(brewfile_commands)" DOTFILES_CHECK_BREW_BIN="$brew_bin"
-    run_in_terminal 'zsh -l -i -c '\''source "$DOTFILES_CHECK_SCRIPT"'\''' </dev/null 2>&1
-  ) || true
+    if [ "$terminal" = 1 ]; then
+      run_in_terminal 'zsh -l -i -c '\''source "$DOTFILES_CHECK_SCRIPT"'\''' </dev/null 2>&1
+    else
+      with_time_limit zsh -l -c 'source "$DOTFILES_CHECK_SCRIPT"' </dev/null >/dev/null 2>&1
+    fi
+  ) || status=$?
   output=$(printf '%s\n' "$output" | terminal_text)
   if [ ! -s "$results" ]; then
     rm -f "$results"
-    fail "a new zsh didn't get to the end of its startup files"
+    if [ "$status" = 124 ]; then # with_time_limit stopped it
+      fail "a new zsh was still starting after $NEW_SHELL_SECONDS seconds: does it ask something?"
+    else
+      fail "a new zsh didn't get to the end of its startup files"
+    fi
     if [ -n "$output" ]; then
-      printf '%s\n' "$output" | head -n 10 | sed 's/^/          /'
+      printf '%s\n' "$output" | tail -n 10 | sed 's/^/          /'
     fi
     return 0
   fi

@@ -230,6 +230,7 @@ def test_check_reports_what_is_missing(repo, home):
     assert result.returncode == 1
     assert "fail  not installed: ohmyzsh, powerlevel10k, zsh-completions" in result.stdout
     assert "fail  ~/.zshrc is missing: it should link to" in result.stdout
+    assert "fail  a new shell doesn't load oh-my-zsh" in result.stdout
     assert "fail  a new shell doesn't find dotfiles-test-missing-tool" in result.stdout
     assert "problems: see the lines marked fail." in result.stdout
 
@@ -265,6 +266,18 @@ def test_check_passes_when_everything_is_set_up(repo, home):
     ):
         assert f"  {expected}" in lines, (expected, result.stdout)
     assert "fail" not in result.stdout
+
+
+def test_check_stops_a_new_shell_that_waits_for_an_answer(repo, home):
+    # Like zsh's menu for new users, or compinit asking about insecure folders: the check
+    # stops the shell after a while and shows what it printed, instead of waiting forever.
+    (home / ".zshrc").write_text("print -n 'Continue? [y/n] '\nsleep 30\n", encoding="utf-8")
+
+    result = _install(repo, home, "--check", DOTFILES_NEW_SHELL_SECONDS="2")
+
+    assert result.returncode == 1
+    assert "fail  a new zsh was still starting after 2 seconds" in result.stdout
+    assert "          Continue? [y/n]" in result.stdout
 
 
 def test_unknown_option_shows_the_usage(repo, home):
