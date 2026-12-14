@@ -72,7 +72,7 @@ echo 'z() {}; zi() {}; __zoxide_hook() {}; chpwd_functions+=(__zoxide_hook)'
 def repo(tmp_path: Path) -> Path:
     copy = tmp_path / "dotfiles"
     copy.mkdir()
-    for name in ("install.sh", "zshrc", "zprofile", "p10k.zsh", "Brewfile"):
+    for name in ("install.sh", "zshenv", "zshrc", "zprofile", "p10k.zsh", "Brewfile"):
         shutil.copy2(ROOT_DIR / name, copy / name)
     for name in ("install", "shell", "bin", "docs"):
         shutil.copytree(ROOT_DIR / name, copy / name)
@@ -142,6 +142,7 @@ def test_zsh_and_links_steps_set_up_an_empty_home(repo, home):
         for repo_name, folder in CLONES.items()
     ]
     links = {
+        home / ".zshenv": repo / "zshenv",
         home / ".zshrc": repo / "zshrc",
         home / ".zprofile": repo / "zprofile",
         home / ".p10k.zsh": repo / "p10k.zsh",
@@ -256,7 +257,7 @@ def test_check_passes_when_everything_is_set_up(repo, home):
         "ok    Homebrew 9.9.9",
         "ok    everything in ~/Brewfile is installed",
         "ok    oh-my-zsh, powerlevel10k and the zsh plugins are installed",
-        "ok    all 7 links point into this repo",
+        "ok    all 8 links point into this repo",
         "ok    a new shell loads oh-my-zsh, powerlevel10k and the plugins",
         "ok    zsh-completions: 1 completion loaded",
         "ok    Up and Down search history for what you typed",

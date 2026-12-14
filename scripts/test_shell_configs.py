@@ -533,3 +533,27 @@ def test_login_shell_puts_own_folders_then_homebrew_before_system_folders(tmp_pa
 
     path = result.stdout.splitlines()
     assert path.index(str(local_bin)) < path.index(str(brew_bin)) < path.index("/usr/bin")
+
+
+def test_zshenv_stops_the_global_compinit_on_ubuntu(tmp_path):
+    # Ubuntu's /etc/zsh/zshrc runs compinit before ~/.zshrc does, unless ~/.zshenv sets
+    # skip_global_compinit; oh-my-zsh runs it again. Other systems have nothing to stop.
+    zshrc = "print -r -- compdef=${+functions[compdef]}\n"
+    (tmp_path / ".zshrc").write_text(zshrc, encoding="utf-8")
+
+    def global_compinit_runs() -> bool:
+        result = subprocess.run(
+            ["zsh", "-i", "-c", "true"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            env=_shell_env(tmp_path),
+        )
+        # compinit defines compdef, or stops at an insecure folder and says so on stderr
+        return "compdef=1" in result.stdout or "compinit" in result.stderr
+
+    if not global_compinit_runs():
+        pytest.skip("this system's zsh doesn't run compinit before ~/.zshrc")
+    (tmp_path / ".zshenv").symlink_to(ROOT_DIR / "zshenv")
+
+    assert not global_compinit_runs()

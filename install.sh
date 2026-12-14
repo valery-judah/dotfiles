@@ -24,8 +24,8 @@ only adds what's missing, and it asks before installing Homebrew or changing you
 Steps, in the order they run (default: all of them):
   brew   Homebrew, then the tools in the Brewfile (brew bundle)
   zsh    oh-my-zsh, powerlevel10k and the zsh plugins, and zsh as your login shell
-  links  link zshrc, zprofile, p10k.zsh, yazi/ and the commands in bin/ into your home folder;
-         a file already in the way is moved to ~/.dotfiles_backup_<time>/
+  links  link zshenv, zshrc, zprofile, p10k.zsh, yazi/ and the commands in bin/ into your
+         home folder; a file already in the way is moved to ~/.dotfiles_backup_<time>/
   yazi   yazi's plugins and flavor (ya pkg install)
   check  report what's set up and what's missing, changing nothing
 

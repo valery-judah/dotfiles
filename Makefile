@@ -34,7 +34,7 @@ install:
 	bash install.sh
 
 check-shell:
-	zsh -n zshrc zprofile shell/zsh/*.zsh shell/shared/*.sh install/*.zsh .zshrc.local.example
+	zsh -n zshenv zshrc zprofile shell/zsh/*.zsh shell/shared/*.sh install/*.zsh .zshrc.local.example
 	bash -n install.sh install/*.sh scripts/*.sh
 
 help:

@@ -31,7 +31,7 @@ The config works on macOS (Apple Silicon and Intel) and Linux. CI runs the tests
 | --- | --- |
 | `brew` | Installs [Homebrew](https://brew.sh/) if it's missing, after asking; then the tools in the `Brewfile` with `brew bundle`. Homebrew works on Linux too, and gives the same tool versions everywhere: yazi in particular needs a newer version than most Linux distributions ship |
 | `zsh` | Clones oh-my-zsh, powerlevel10k, zsh-completions, fzf-tab, zsh-autosuggestions, zsh-syntax-highlighting and zsh-history-substring-search, skipping any that are already there. If your login shell isn't zsh, it asks to change it (`chsh`) |
-| `links` | Links `zshrc`, `zprofile` and `p10k.zsh` into the home folder as dotfiles, `yazi/` to `~/.config/yazi`, the commands in `bin/` into `~/.local/bin`, and the repo's `.backups` to `~/.backups/dotfiles`. Whatever is already in a link's place is moved to `~/.dotfiles_backup_<time>/` |
+| `links` | Links `zshenv`, `zshrc`, `zprofile` and `p10k.zsh` into the home folder as dotfiles, `yazi/` to `~/.config/yazi`, the commands in `bin/` into `~/.local/bin`, and the repo's `.backups` to `~/.backups/dotfiles`. Whatever is already in a link's place is moved to `~/.dotfiles_backup_<time>/` |
 | `yazi` | Installs the yazi plugins and flavor listed in `yazi/package.toml` (`ya pkg install`) |
 | `check` | Reports what's set up and what's missing, changing nothing |
 
@@ -41,7 +41,7 @@ Without Homebrew (on Linux, say), answer no when it asks, and install the tools 
 
 What stays on each computer and is not in git: `.env`, `~/.zshrc.local`, the yazi bookmarks (`yazi/bookmark`, which hold absolute paths), and the installed yazi plugins and flavors.
 
-To undo the install, delete the symlinks (`~/.zshrc`, `~/.zprofile`, `~/.p10k.zsh`, `~/.config/yazi`, and the `bin/` links in `~/.local/bin`) and move your old files back from `~/.dotfiles_backup_<time>/`.
+To undo the install, delete the symlinks (`~/.zshenv`, `~/.zshrc`, `~/.zprofile`, `~/.p10k.zsh`, `~/.config/yazi`, and the `bin/` links in `~/.local/bin`) and move your old files back from `~/.dotfiles_backup_<time>/`.
 
 ## Check and update the setup
 
@@ -170,6 +170,7 @@ Keep packages that only one project needs in that project (`uv add`), and use `u
 Where things live:
 
 - `zshrc`, `zprofile`: entry files; they find the repo and load the modules in order.
+- `zshenv`: read by every zsh, scripts included, so it only sets `skip_global_compinit`: on Ubuntu, that stops `/etc/zsh/zshrc` from running compinit before oh-my-zsh runs it again.
 - `shell/shared/`: PATH (`path.sh`), Homebrew (`homebrew.sh`), `.env` loading (`env.sh`), and functions (`helpers.sh`).
 - `shell/zsh/`: oh-my-zsh, its plugins and the Up/Down keys (`core.zsh`), history, prompt, fzf, zoxide, aliases, and editor integrations. `cached-init.zsh` caches the init scripts of fzf and zoxide.
 - `install.sh` and `install/`: the installer and its check; see [Check and update the setup](#check-and-update-the-setup).

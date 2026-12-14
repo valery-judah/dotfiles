@@ -9,6 +9,7 @@ YAZI_CONFIG_DIR=${YAZI_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}/yazi}
 # "<file in the repo>|<link>" for each link. The last one goes the other way: the repo's
 # .backups links to the backup folder, so the backups are easy to find from the repo.
 LINKS=(
+  "$DOTFILES_DIR/zshenv|$HOME/.zshenv"
   "$DOTFILES_DIR/zshrc|$HOME/.zshrc"
   "$DOTFILES_DIR/zprofile|$HOME/.zprofile"
   "$DOTFILES_DIR/p10k.zsh|$HOME/.p10k.zsh"

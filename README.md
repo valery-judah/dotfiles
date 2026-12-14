@@ -43,6 +43,7 @@ uv run poe workflow
 
 - `install.sh`: sets up a computer and checks it; each step is a file in `install/` (`brew.sh`, `zsh.sh`, `links.sh`, `yazi.sh`, `check.sh`).
 - `zshrc`, `zprofile`: thin entrypoints that resolve the repo root and source modules.
+- `zshenv`: read by every zsh, so it only sets `skip_global_compinit`, which stops Ubuntu's `/etc/zsh/zshrc` from running compinit before oh-my-zsh runs it again.
 - `p10k.zsh`: powerlevel10k prompt config, linked to `~/.p10k.zsh`.
 - `Brewfile`: tools the config uses, for `brew bundle` on macOS or Linux.
 - `bin/`: small user commands installed into `~/.local/bin` by `install.sh`.

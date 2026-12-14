@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- Root: shell config files (`zshrc`, `zprofile`, `p10k.zsh`), the installer (`install.sh`), `Brewfile`.
+- Root: shell config files (`zshenv`, `zshrc`, `zprofile`, `p10k.zsh`), the installer (`install.sh`), `Brewfile`.
 - `install/`: one file per installer step (`brew.sh`, `zsh.sh`, `links.sh`, `yazi.sh`, `check.sh`), helpers in `lib.sh`, and the checks that run inside a new zsh in `check-shell.zsh`.
 - `shell/`: zsh modules (`shell/zsh/`) and shared sh-syntax modules (`shell/shared/`).
 - `bin/`: commands linked into `~/.local/bin`; `yazi/`: yazi config, linked to `~/.config/yazi`.
