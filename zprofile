@@ -1,5 +1,3 @@
-eval "$(/opt/homebrew/bin/brew shellenv)"
-
 if [[ -z "${DOTFILES_ROOT:-}" ]]; then
   _dotfiles_source="${(%):-%N}"
   while [[ -L "$_dotfiles_source" ]]; do
@@ -11,4 +9,5 @@ if [[ -z "${DOTFILES_ROOT:-}" ]]; then
   unset _dotfiles_source _dotfiles_dir
 fi
 
+[[ -r "$DOTFILES_ROOT/shell/shared/homebrew.sh" ]] && source "$DOTFILES_ROOT/shell/shared/homebrew.sh"
 [[ -r "$DOTFILES_ROOT/shell/shared/path.sh" ]] && source "$DOTFILES_ROOT/shell/shared/path.sh"

@@ -6,27 +6,6 @@ mkcd() {
   mkdir -p -- "$1" && cd -- "$1"
 }
 
-copypath() {
-  if [ "$#" -ne 1 ]; then
-    printf '%s\n' "usage: copypath <file-or-folder>" >&2
-    return 1
-  fi
-
-  if ! command -v pbcopy >/dev/null 2>&1; then
-    printf '%s\n' "copypath requires pbcopy" >&2
-    return 1
-  fi
-
-  local target_path="$1"
-  if command -v realpath >/dev/null 2>&1; then
-    target_path="$(realpath "$target_path")" || return 1
-  elif [ "${target_path#/}" = "$target_path" ]; then
-    target_path="$PWD/$target_path"
-  fi
-
-  printf '%s\n' "$target_path" | pbcopy
-}
-
 y() {
   local tmp cwd
   tmp="$(mktemp -t "yazi-cwd.XXXXXX")" || return 1

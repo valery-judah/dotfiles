@@ -1,7 +1,10 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- Root: shell config files (`zshrc`, `zprofile`), install helper (`install.sh`).
+- Root: shell config files (`zshrc`, `zprofile`, `p10k.zsh`), install helper (`install.sh`), `Brewfile`.
+- `shell/`: zsh modules (`shell/zsh/`) and shared sh-syntax modules (`shell/shared/`).
+- `bin/`: commands linked into `~/.local/bin`; `yazi/`: yazi config, linked to `~/.config/yazi`.
+- Targets macOS and Linux: no hardcoded `/opt/homebrew` or `/Users/...` paths, and no macOS-only tools without a fallback. CI runs on both.
 - `scripts/`: utility scripts and tests:
   - `clean_history.py` and `commands_to_remove.txt` for zsh history hygiene.
   - `run_workflow.sh` convenience runner; `test_clean_history.py` and `conftest.py` for tests.

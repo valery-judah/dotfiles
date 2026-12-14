@@ -34,6 +34,3 @@ unset -f _dotfiles_source_module
 if [[ -f "$HOME/.zshrc.local" ]]; then
   source "$HOME/.zshrc.local"
 fi
-
-# ocp: opencode profile picker
-export OCP_KEYS_FILE="$HOME/projects/adm/keys/keys.txt"

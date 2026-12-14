@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -50,7 +51,6 @@ def test_zshrc_sources_modules_and_local_override(tmp_path):
             (
                 'source "$HOME/.zshrc" && '
                 "typeset -f mkcd >/dev/null && "
-                "typeset -f copypath >/dev/null && "
                 "typeset -f y >/dev/null && "
                 'print -r -- "$DOTFILES_ROOT" && '
                 'print -r -- "$HISTFILE" && '
@@ -132,39 +132,6 @@ def test_y_defaults_to_current_directory_and_updates_cwd_in_zsh(tmp_path):
     assert args_file.read_text(encoding="utf-8").splitlines()[0] == "."
 
 
-def test_zshrc_copypath_uses_pbcopy(tmp_path):
-    (tmp_path / ".zshrc").symlink_to(ROOT_DIR / "zshrc")
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    capture_file = tmp_path / "clipboard.txt"
-    (bin_dir / "pbcopy").write_text(
-        f'#!/bin/sh\ncat > "{capture_file}"\n',
-        encoding="utf-8",
-    )
-    (bin_dir / "pbcopy").chmod(0o755)
-    nested_dir = tmp_path / "project"
-    nested_dir.mkdir()
-    target_file = nested_dir / "notes.txt"
-    target_file.write_text("sample\n", encoding="utf-8")
-
-    env = _shell_env(tmp_path)
-    env["PATH"] = f"{bin_dir}:{env['PATH']}"
-
-    subprocess.run(
-        [
-            "zsh",
-            "-c",
-            ('source "$HOME/.zshrc" && cd "$HOME/project" && copypath ./notes.txt'),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-        env=env,
-    )
-
-    assert capture_file.read_text(encoding="utf-8") == f"{target_file}\n"
-
-
 def test_bin_copypath_uses_pbcopy(tmp_path):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -192,6 +159,60 @@ def test_bin_copypath_uses_pbcopy(tmp_path):
     )
 
     assert capture_file.read_text(encoding="utf-8") == f"{target_file}\n"
+
+
+def _install_fake_clipboard(bin_dir: Path, name: str, capture_file: Path) -> None:
+    (bin_dir / name).write_text(f'#!/bin/sh\ncat > "{capture_file}"\n', encoding="utf-8")
+    (bin_dir / name).chmod(0o755)
+
+
+def test_bin_copypath_prefers_wl_copy_on_wayland(tmp_path):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    wayland_capture = tmp_path / "wayland.txt"
+    other_capture = tmp_path / "other.txt"
+    _install_fake_clipboard(bin_dir, "wl-copy", wayland_capture)
+    _install_fake_clipboard(bin_dir, "pbcopy", other_capture)
+    _install_fake_clipboard(bin_dir, "xclip", other_capture)
+    target_file = tmp_path / "notes.txt"
+    target_file.write_text("sample\n", encoding="utf-8")
+
+    env = os.environ.copy()
+    env["PATH"] = f"{bin_dir}:{env['PATH']}"
+    env["WAYLAND_DISPLAY"] = "wayland-0"
+
+    subprocess.run(
+        ["sh", str(ROOT_DIR / "bin" / "copypath"), "notes.txt"],
+        check=True,
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env=env,
+    )
+
+    assert wayland_capture.read_text(encoding="utf-8") == f"{target_file.resolve()}\n"
+    assert not other_capture.exists()
+
+
+def test_bin_copypath_fails_without_clipboard_tool(tmp_path):
+    # A PATH with no clipboard tools at all; copypath only needs realpath besides builtins.
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    realpath = shutil.which("realpath")
+    if realpath:
+        (bin_dir / "realpath").symlink_to(realpath)
+    (tmp_path / "notes.txt").write_text("sample\n", encoding="utf-8")
+
+    result = subprocess.run(
+        ["/bin/sh", str(ROOT_DIR / "bin" / "copypath"), "notes.txt"],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env={"PATH": str(bin_dir), "HOME": str(tmp_path)},
+    )
+
+    assert result.returncode != 0
+    assert "no clipboard tool found" in result.stderr
 
 
 def _write_yazi_bookmarks(home_dir: Path) -> tuple[Path, Path]:

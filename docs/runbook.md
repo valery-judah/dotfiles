@@ -4,7 +4,7 @@ Step-by-step instructions for setting up, using, and changing this repo. For an 
 
 Contents:
 
-1. [Set up a new Mac](#set-up-a-new-mac)
+1. [Set up a new computer](#set-up-a-new-computer)
 2. [Shell commands and aliases](#shell-commands-and-aliases)
 3. [yazi file manager](#yazi-file-manager)
 4. [Jump to yazi bookmarks from the shell (`ug`)](#jump-to-yazi-bookmarks-from-the-shell-ug)
@@ -14,18 +14,31 @@ Contents:
 8. [Measure shell start time](#measure-shell-start-time)
 9. [Troubleshooting](#troubleshooting)
 
-## Set up a new Mac
+## Set up a new computer
 
-1. Install [Homebrew](https://brew.sh/), [Oh My Zsh](https://ohmyz.sh/), and the tools the config uses: `brew install uv fzf yazi`.
-2. Install the zsh theme and plugins into `~/.oh-my-zsh/custom`: powerlevel10k, zsh-completions, fzf-tab, zsh-autosuggestions, zsh-syntax-highlighting, zsh-history-substring-search.
-3. Clone this repo, `cd` into it, and run `uv sync` to create the Python environment.
-4. Copy the examples you need: `cp .env.example .env`, and optionally `cp .zshrc.local.example ~/.zshrc.local`.
-5. Review and run `./install.sh` (or `make install`). It symlinks `zshrc` and `zprofile` into `$HOME`, links `yazi/` to `~/.config/yazi`, installs yazi plugins with `ya pkg install`, and links `bin/` commands into `~/.local/bin`, and links the repo's `.backups` to `~/.backups/dotfiles`. Existing files are moved to `~/.dotfiles_backup_<timestamp>/` first.
-6. Start a new login shell: `exec zsh -l`.
+The config works on macOS (Apple Silicon and Intel) and Linux. CI runs the tests on both.
+
+1. Install zsh and git. macOS has both; on Linux use the package manager, e.g. `sudo apt install zsh git`.
+2. Install [Homebrew](https://brew.sh/). It works on Linux too, and gives the same tool versions everywhere; yazi in particular needs a newer version than most Linux distributions ship.
+3. Clone this repo (any folder works), `cd` into it, and install the tools: `brew bundle --file=Brewfile`.
+4. Run `uv sync` to create the Python environment.
+5. Copy the examples you need: `cp .env.example .env`, and optionally `cp .zshrc.local.example ~/.zshrc.local`.
+6. Review and run `./install.sh` (or `make install`). It:
+   - clones oh-my-zsh, powerlevel10k, zsh-completions, fzf-tab, zsh-autosuggestions, zsh-syntax-highlighting and zsh-history-substring-search, skipping any that are already there;
+   - symlinks `zshrc`, `zprofile` and `p10k.zsh` into `$HOME` as dotfiles, and `yazi/` to `~/.config/yazi`;
+   - installs the yazi plugins and flavor from `yazi/package.toml` with `ya pkg install`;
+   - links `bin/` commands into `~/.local/bin`, and the repo's `.backups` to `~/.backups/dotfiles`.
+
+   Existing files are moved to `~/.dotfiles_backup_<timestamp>/` first.
+7. On Linux, make zsh the login shell: `chsh -s "$(command -v zsh)"`, then log out and back in.
+8. Start a new login shell: `exec zsh -l`.
+9. Set a Nerd Font as the terminal font. The Brewfile installs MesloLGS Nerd Font on macOS; on Linux, install one from [Nerd Fonts](https://www.nerdfonts.com/).
+
+What stays on each computer and is not in git: `.env`, `~/.zshrc.local`, the yazi bookmarks (`yazi/bookmark`, which hold absolute paths), and the installed yazi plugins and flavors.
 
 Running `./install.sh` again is safe: links that are already correct are left alone.
 
-To undo the install, delete the symlinks (`~/.zshrc`, `~/.zprofile`, `~/.config/yazi`, and the `bin/` links in `~/.local/bin`) and move your old files back from `~/.dotfiles_backup_<timestamp>/`.
+To undo the install, delete the symlinks (`~/.zshrc`, `~/.zprofile`, `~/.p10k.zsh`, `~/.config/yazi`, and the `bin/` links in `~/.local/bin`) and move your old files back from `~/.dotfiles_backup_<timestamp>/`.
 
 ## Shell commands and aliases
 
@@ -65,7 +78,13 @@ The config lives in `yazi/` and is linked to `~/.config/yazi`. Keys added by thi
 | `c r` / `c R` | Copy the relative path of the file / of the current folder |
 | `C` | Compress the selected files with ouch |
 
-Plugins are listed in `yazi/package.toml`. To install or update them, run `ya pkg install` or `ya pkg upgrade`.
+Plugins are listed in `yazi/package.toml`. To install or update them, run `ya pkg install` or `ya pkg upgrade`. Installed copies are not tracked in git, except `cycle-layout.yazi` and `copy-relative.yazi`, which are this repo's own. After `ya pkg upgrade`, commit the new pins in `package.toml`.
+
+What yazi needs on the system:
+
+- yazi 26.8.15 or newer (toggle-pane requires it); `brew install yazi` gives a current version.
+- `fzf` for the bookmark search (`u G`, `u D`), and `ouch` for `C`. Both are in the `Brewfile`.
+- On Linux, a clipboard tool for `c r` / `c R`: `wl-clipboard` on Wayland, or `xclip` or `xsel` on X11.
 
 ## Jump to yazi bookmarks from the shell (`ug`)
 
