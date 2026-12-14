@@ -9,6 +9,7 @@ brew "zip"       # zip-here
 
 # yazi previews and search (optional but recommended)
 brew "fd"
+brew "zoxide"    # yazi: Z jumps to a frequent directory
 brew "ripgrep"
 brew "jq"
 brew "poppler"

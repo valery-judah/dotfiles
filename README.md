@@ -4,7 +4,7 @@
 
 zsh config with a thin `zshrc` entrypoint, small modules, XDG-friendly history, and repo-local `.env` loading, plus a [yazi](https://yazi-rs.github.io/) file manager config. Works on macOS (Apple Silicon and Intel) and Linux.
 
-For step-by-step instructions (setup, commands, yazi, Python with uv, changing the config, history cleanup, and troubleshooting), see the [runbook](docs/runbook.md). For a short list of the most used commands, type `h` in the terminal or read the [cheat sheet](docs/cheatsheet.md).
+For step-by-step instructions (setup, commands, yazi, Python with uv, changing the config, history cleanup, and troubleshooting), see the [runbook](docs/runbook.md); for yazi in depth, the [yazi runbook](docs/yazi.md). For a short list of the most used commands, type `h` in the terminal or read the [cheat sheet](docs/cheatsheet.md).
 
 ## Quick Start
 
@@ -64,7 +64,7 @@ uv run poe workflow
 - `shell/shared/`: PATH, Homebrew, `.env`, and helper functions, written in plain sh syntax where possible.
 - `shell/zsh/`: zsh-only bootstrap, oh-my-zsh, history, prompt, and shell options.
 - `yazi/`: yazi config, plugins, and bookmarks; linked to `~/.config/yazi` by `install.sh`.
-- `docs/`: the [runbook](docs/runbook.md), the [cheat sheet](docs/cheatsheet.md) that `h` searches, and [research on terminal help tools](docs/terminal-help-tools.md).
+- `docs/`: the [runbook](docs/runbook.md), the [yazi runbook](docs/yazi.md), [ranger notes](docs/ranger.md), the [cheat sheet](docs/cheatsheet.md) that `h` searches, and [research on terminal help tools](docs/terminal-help-tools.md).
 - `.zshrc.local.example`: template for personal aliases and other machine-specific overrides.
 - `.github/workflows/ci.yml`: shell syntax checks, lint and tests on macOS and Ubuntu.
 

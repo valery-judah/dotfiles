@@ -64,7 +64,9 @@ To add a new command, put a script in `bin/` and run `./install.sh` to link it, 
 
 ## yazi file manager
 
-The config lives in `yazi/` and is linked to `~/.config/yazi`. Keys added by this repo (`yazi/keymap.toml`):
+The config lives in `yazi/` and is linked to `~/.config/yazi`. For how to use yazi day to day (moving around, tabs, selection, search, compressing, shell commands, and changing the config), see the [yazi runbook](yazi.md). Coming from ranger: [ranger notes](ranger.md).
+
+Keys added by this repo (`yazi/keymap.toml`):
 
 | Key | What it does |
 | --- | --- |
