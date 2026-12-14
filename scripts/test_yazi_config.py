@@ -174,13 +174,22 @@ def make_env(tmp_path: Path, template: Path, *, xdg: bool = False) -> tuple[dict
     return env, config_dir
 
 
-def log_errors(env: dict) -> list[str]:
-    """ERROR lines in yazi.log, for example from a plugin that crashed."""
+def plugin_errors(env: dict) -> list[str]:
+    """Errors that yazi logged from Lua plugins, such as a plugin that crashed on a key.
+
+    A broken init.lua stops yazi from starting, so the other checks catch it. Other ERROR
+    lines are about the machine, not the config: in a container, for example, yazi can't
+    read /dev/disk/by-label.
+    """
     log = Path(env["HOME"]) / ".local" / "state" / "yazi" / "yazi.log"
     if not log.exists():
         return []
     lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
-    return [line for line in lines if " ERROR " in line]
+    return [
+        line
+        for line in lines
+        if " ERROR " in line and ("runtime error" in line or "plugin" in line)
+    ]
 
 
 def test_repo_plugins_and_keys_work(tmp_path, config_template, project):
@@ -220,7 +229,7 @@ def test_repo_plugins_and_keys_work(tmp_path, config_template, project):
             ["zoxide", "query", "--list"], env=env, capture_output=True, text=True, check=True
         ).stdout.splitlines()
         assert str(project / "docs") in visited
-    assert log_errors(env) == []
+    assert plugin_errors(env) == []
 
 
 def test_bookmarks_saved_in_yazi_are_where_ug_reads_them(tmp_path, config_template, project):
@@ -249,7 +258,7 @@ def test_bookmarks_saved_in_yazi_are_where_ug_reads_them(tmp_path, config_templa
         text=True,
     )
     assert shell.stdout.strip() == str(project / "docs")
-    assert log_errors(env) == []
+    assert plugin_errors(env) == []
 
 
 @pytest.mark.skipif(shutil.which("ouch") is None, reason="ouch is not installed")
@@ -269,4 +278,4 @@ def test_compress_key_creates_an_archive(tmp_path, config_template, project):
         ["ouch", "list", "--yes", str(archive)], capture_output=True, text=True, check=True
     ).stdout
     assert "docs/a.md" in listing
-    assert log_errors(env) == []
+    assert plugin_errors(env) == []
